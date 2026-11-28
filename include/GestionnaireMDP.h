@@ -5,4 +5,5 @@
 #include <termios.h>
 #include <unistd.h>
 
-int get_master_key();
+int get_master_password(char *buffer, size_t size);
+int derivate_key(const char *password, const unsigned char *salt, unsigned char *key);
