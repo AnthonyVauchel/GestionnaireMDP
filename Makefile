@@ -1,8 +1,8 @@
-CFLAGS = -Wall -Wextra -Werror
+CFLAGS = -Wall -Wextra -Werror -Iinclude
 CC = gcc 
 LDLIBS = -lsodium
 NAME = gestionnaireMDP
-SRC = src/main.c
+SRC = src/main.c src/make_key.c
 OBJ = $(SRC:.c=.o)
  
 all: $(NAME)
@@ -14,6 +14,6 @@ clean:
 	rm -f $(OBJ)
 
 fclean: clean
-	rm -f $(NAME)
+	rm -f $(NAME) *.txt
 
 re: fclean all

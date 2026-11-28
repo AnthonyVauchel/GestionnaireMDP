@@ -1,10 +1,8 @@
-#include <sodium.h>
+#include "GestionnaireMDP.h"
 
 int main(void)
 {
-    if (sodium_init() < 0) {
-        printf("Erreur : Impossible d'initialiser sodium\n");
-        return 1;
-    }
+    char buffer[256];
+    get_master_key(buffer, sizeof(buffer));
     return 0;
 }
