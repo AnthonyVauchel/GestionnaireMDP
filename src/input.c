@@ -36,11 +36,3 @@ int get_master_password(char *buffer, size_t size){
 
     return 0;
 }
-
-int derivate_key(const char *password, const unsigned char *salt, unsigned char *key){
-    if (crypto_pwhash(key, crypto_secretbox_KEYBYTES, password, strlen(password), salt, crypto_pwhash_OPSLIMIT_INTERACTIVE, crypto_pwhash_MEMLIMIT_INTERACTIVE, crypto_pwhash_ALG_ARGON2ID13) != 0){
-        printf("Erreur : manque de mémoire\n");
-        return 1;
-    }
-    return 0;
-}
