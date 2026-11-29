@@ -6,7 +6,10 @@
 #include <unistd.h>
 
 #define MAX_LENGTH_PW 256
-#define MIN_LENGTH_PW 12
+#define MIN_LENGTH_PW 3
+#define VAULT_FILE "coffre.gmdp"
+#define VAULT_MAGIC "GMDP"
+#define VAULT_MAGIC_LEN 4
 
 typedef enum{
     OK = 0,
@@ -19,7 +22,9 @@ typedef enum{
     ERR_NO_MEMORY, //mémoire insuffisante
     ERR_ENCRYPT, //chiffrement impossible
     ERR_CIPHER_TOO_SHORT, //chiffré trop court
-    ERR_DECRYPT //mauvais mot de passe ou fichier modifié
+    ERR_DECRYPT, //mauvais mot de passe ou fichier modifié
+    ERR_FILE, //impossible d'ouvrir le fichier
+    ERR_WRITE_FILE //impossible d'écrire dans le fichier
 } error_code;
 
 error_code get_master_password(char *buffer, size_t size);

@@ -15,5 +15,10 @@ int main(void)
         printf("%s", error_message(code));
     }
 
+    code = init(buffer);
+    if (code != OK){
+        printf("%s", error_message(code));
+    }
+
     return 0;
 }

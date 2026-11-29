@@ -57,6 +57,10 @@ const char *error_message(error_code code){
             return "Erreur : chiffré trop court\n";
         case ERR_DECRYPT:
             return "Erreur : déchiffrement impossible\n";
+        case ERR_FILE:
+            return "Erreur : impossible d'ouvrir ou de fermer le fichier\n";
+        case ERR_WRITE_FILE:
+            return "Erreur : impossible d'écrire dans le fichier\n";
     }
     return "Erreur inconnue\n";
 }
