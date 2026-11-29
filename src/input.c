@@ -2,7 +2,6 @@
 
 int get_master_password(char *buffer, size_t size){
     struct termios old, new;
-    printf("Veuillez saisir votre mot de passe :\n");
 
     //On sauvegarde les réglages
     if (tcgetattr(STDIN_FILENO, &old) != 0){
