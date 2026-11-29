@@ -7,8 +7,13 @@ int main(void)
         return 1;
     }
 
-    char buffer[256];
-    init(buffer);
-   
+    error_code code;
+    char buffer[MAX_LENGTH_PW];
+
+    code = init(buffer);
+    if (code != OK){
+        printf("%s", error_message(code));
+    }
+
     return 0;
 }

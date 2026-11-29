@@ -1,43 +1,43 @@
 #include "GestionnaireMDP.h"
 
-int init(char stockageMPW[MAX_LENGTH_PW]){
+error_code init(char stockageMPW[MAX_LENGTH_PW]){
     //Vérification si un coffre existe déjà
     FILE *f = fopen("MDP.txt", "r");
     if (f != NULL){
-        printf("Erreur : coffre déjà initialisé\n");
         fclose(f);
-        return 1;
+        return ERR_VAULT_EXISTS;
     }
 
     char tmp[MAX_LENGTH_PW];
 
+    error_code code;
     printf("Veuillez entrer votre nouveau mot de passe :\n");
-    if (get_master_password(stockageMPW, MAX_LENGTH_PW) != 0){
+    code = get_master_password(stockageMPW, MAX_LENGTH_PW);
+    if (code != OK){
         sodium_memzero(stockageMPW, MAX_LENGTH_PW);
-        return 1;
+        return code;
     }
     strcpy(tmp, stockageMPW);
 
     printf("Veuillez confirmer votre nouveau mot de passe :\n");
-    if (get_master_password(stockageMPW, MAX_LENGTH_PW) != 0){
+    code = get_master_password(stockageMPW, MAX_LENGTH_PW);
+    if (code != OK){
         sodium_memzero(stockageMPW, MAX_LENGTH_PW);
         sodium_memzero(tmp, MAX_LENGTH_PW);
-        return 1;
+        return code;
     }
 
     if (strcmp(tmp, stockageMPW) != 0){
-        printf("Erreur : les deux entrées sont différentes\n");
         sodium_memzero(stockageMPW, MAX_LENGTH_PW);
         sodium_memzero(tmp, MAX_LENGTH_PW);
-        return 1;
+        return ERR_PW_MISMATCH;
     }
-    if (strlen(stockageMPW) < 12){
-        printf("Erreur : le mot de passe doit contenir au moins 12 caractères\n");
+    if (strlen(stockageMPW) < MIN_LENGTH_PW){
         sodium_memzero(stockageMPW, MAX_LENGTH_PW);
         sodium_memzero(tmp, MAX_LENGTH_PW);
-        return 1;
+        return ERR_PW_TOO_SHORT;
     }
 
     sodium_memzero(tmp, MAX_LENGTH_PW);
-    return 0;
+    return OK;
 }
