@@ -33,11 +33,14 @@ typedef enum{
 } error_code;
 
 error_code get_master_password(char *buffer, size_t size);
+error_code ask_new_password(char stockageMPW[MAX_LENGTH_PW]);
+error_code unlock_vault(char stockageMPW[MAX_LENGTH_PW]);
 const char *error_message(error_code code);
 
 error_code derivate_key(const char *password, const unsigned char *salt, unsigned char *key);
 error_code encrypt(unsigned char *key, unsigned char *clear, size_t size, unsigned char *cipher_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]);
 error_code decrypt(unsigned char *key, unsigned char *cipher, size_t size, unsigned char *clear_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]);
 
+error_code exists_vault();
 error_code init_vault(char stockageMPW[MAX_LENGTH_PW]);
 error_code open_vault(const char *password, unsigned char* key, unsigned char **clear_buffer, size_t *clear_buffer_len);

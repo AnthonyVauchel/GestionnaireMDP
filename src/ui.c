@@ -33,6 +33,78 @@ error_code get_master_password(char *buffer, size_t size){
     return OK;
 }
 
+error_code ask_new_password(char stockageMPW[MAX_LENGTH_PW]){
+    error_code code;
+    char tmp[MAX_LENGTH_PW];
+
+    //Demande du mdp
+    printf("Veuillez entrer votre nouveau mot de passe :\n");
+    code = get_master_password(stockageMPW, MAX_LENGTH_PW);
+    if (code != OK){
+        sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+        return code;
+    }
+    strcpy(tmp, stockageMPW);
+
+    //Confirmation du mdp
+    printf("Veuillez confirmer votre nouveau mot de passe :\n");
+    code = get_master_password(stockageMPW, MAX_LENGTH_PW);
+    if (code != OK){
+        sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+        sodium_memzero(tmp, MAX_LENGTH_PW);
+        return code;
+    }
+
+    //Vérification que les 2 soient identiques
+    if (strcmp(tmp, stockageMPW) != 0){
+        sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+        sodium_memzero(tmp, MAX_LENGTH_PW);
+        return ERR_PW_MISMATCH;
+    }
+
+    //Vérification que le mdp contient assez de caractères
+    if (strlen(stockageMPW) < MIN_LENGTH_PW){
+        sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+        sodium_memzero(tmp, MAX_LENGTH_PW);
+        return ERR_PW_TOO_SHORT;
+    }
+
+    sodium_memzero(tmp, MAX_LENGTH_PW);
+    return OK;
+}
+
+error_code unlock_vault(char stockageMPW[MAX_LENGTH_PW]){
+    error_code code;
+    unsigned char key[crypto_secretbox_KEYBYTES];
+    unsigned char *clear_buffer = NULL;
+    size_t size_clear = 0;
+
+    //Saisie du mdp
+    printf("Veuillez saisir votre mot de passe principal :\n");
+    code = get_master_password(stockageMPW, MAX_LENGTH_PW);
+    if (code != OK){
+        sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+        return code;
+    }
+
+    //Ouverture du coffre
+    code = open_vault(stockageMPW, key, &clear_buffer, &size_clear);
+    if (code != OK){
+        sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+        return code;
+    }
+    sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+
+    //Affichage A RETIRER PLUS TARD
+    printf("%zu octets\n", size_clear);
+
+    //Effacement des données sensibles
+    sodium_memzero(clear_buffer, size_clear);
+    free(clear_buffer);
+    sodium_memzero(key, sizeof(key));
+    return OK;
+}
+
 const char *error_message(error_code code){
     switch (code){
         case OK:

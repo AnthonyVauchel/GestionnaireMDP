@@ -13,35 +13,37 @@ int main(int argc, char *argv[]){
     error_code code;
 
     if (strcmp(argv[1], "init") == 0){
-        char buffer_MPW[MAX_LENGTH_PW];
-        code = init_vault(buffer_MPW);
+        char stockageMPW[MAX_LENGTH_PW];
+
+        //Vérification de l'existance du coffre
+        code = exists_vault();
+        if (code != OK){
+            sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+            fprintf(stderr, "%s\n", error_message(code));
+            return 1;
+        }
+
+        //Création du mdp
+        code = ask_new_password(stockageMPW);
+        if (code != OK){
+            sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+            fprintf(stderr, "%s\n", error_message(code));
+            return 1;
+        }
+        
+        //Initialisation du coffre
+        code = init_vault(stockageMPW);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
             return 1;
         }
     } else if (strcmp(argv[1], "open") == 0){
-        char buffer_MPW[MAX_LENGTH_PW];
-        unsigned char key[crypto_secretbox_KEYBYTES];
-        unsigned char *clear_buffer = NULL;
-        size_t size_clear = 0;
-
-        printf("Mot de passe maître :\n");
-        code = get_master_password(buffer_MPW, MAX_LENGTH_PW);
+        char stockageMPW[MAX_LENGTH_PW];
+        code = unlock_vault(stockageMPW);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
             return 1;
         }
-        code = open_vault(buffer_MPW, key, &clear_buffer, &size_clear);
-        sodium_memzero(buffer_MPW, sizeof(buffer_MPW));
-        if (code != OK){
-            fprintf(stderr, "%s\n", error_message(code));
-            return 1;
-        }
-        printf("%zu octets\n", size_clear);
-        sodium_memzero(clear_buffer, size_clear);
-        free(clear_buffer);
-        sodium_memzero(key, sizeof(key));
-        
     } else {
         fprintf(stderr, "Action inconnue. Action possible :\n init\n open\n");
     }
