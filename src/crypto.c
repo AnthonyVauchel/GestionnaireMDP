@@ -17,7 +17,7 @@ error_code encrypt(unsigned char *key, unsigned char *clear, size_t size, unsign
 
 error_code decrypt(unsigned char *key, unsigned char *cipher, size_t size, unsigned char *clear_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]){
     if (size < crypto_secretbox_MACBYTES){
-        return ERR_CIPHER_TOO_SHORT;
+        return ERR_DECRYPT;
     }
 
     if (crypto_secretbox_open_easy(clear_text, cipher, size, nonce, key) != 0){

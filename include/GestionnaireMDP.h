@@ -10,6 +10,10 @@
 #define VAULT_FILE "coffre.gmdp"
 #define VAULT_MAGIC "GMDP"
 #define VAULT_MAGIC_LEN 4
+#define MIN_LENGTH_VAULT 60 //4 + 16 + 24 + 16 = magic + sel + nonce + tag
+#define INDEX_START_SALT 4
+#define INDEX_START_NONCE 20
+#define HEADER_LEN 44 //magic + sel + nonce
 
 typedef enum{
     OK = 0,
@@ -21,10 +25,11 @@ typedef enum{
     ERR_PW_EMPTY, //mot de passe vide
     ERR_NO_MEMORY, //mémoire insuffisante
     ERR_ENCRYPT, //chiffrement impossible
-    ERR_CIPHER_TOO_SHORT, //chiffré trop court
     ERR_DECRYPT, //mauvais mot de passe ou fichier modifié
-    ERR_FILE, //impossible d'ouvrir le fichier
-    ERR_WRITE_FILE //impossible d'écrire dans le fichier
+    ERR_WRITE_FILE, //impossible d'écrire dans le fichier
+    ERR_VAULT_NOT_FOUND, //le fichier coffre n'existe pas
+    ERR_NOT_VAULT, //le fichier n'est pas un coffre
+    ERR_READ_FILE //impossible de lire dans le fichier
 } error_code;
 
 error_code get_master_password(char *buffer, size_t size);
@@ -34,4 +39,5 @@ error_code derivate_key(const char *password, const unsigned char *salt, unsigne
 error_code encrypt(unsigned char *key, unsigned char *clear, size_t size, unsigned char *cipher_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]);
 error_code decrypt(unsigned char *key, unsigned char *cipher, size_t size, unsigned char *clear_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]);
 
-error_code init(char stockageMPW[MAX_LENGTH_PW]);
+error_code init_vault(char stockageMPW[MAX_LENGTH_PW]);
+error_code open_vault(const char *password, unsigned char* key, unsigned char **clear_buffer, size_t *clear_buffer_len);

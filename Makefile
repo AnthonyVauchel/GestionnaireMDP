@@ -14,6 +14,6 @@ clean:
 	rm -f $(OBJ)
 
 fclean: clean
-	rm -f $(NAME) *.txt
+	rm -f $(NAME) *.gmdp
 
 re: fclean all

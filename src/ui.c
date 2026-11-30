@@ -53,14 +53,16 @@ const char *error_message(error_code code){
             return "Erreur : mémoire insuffisante\n";
         case ERR_ENCRYPT:
             return "Erreur : chiffrement impossible\n";
-        case ERR_CIPHER_TOO_SHORT:
-            return "Erreur : chiffré trop court\n";
         case ERR_DECRYPT:
-            return "Erreur : déchiffrement impossible\n";
-        case ERR_FILE:
-            return "Erreur : impossible d'ouvrir ou de fermer le fichier\n";
+            return "Erreur : déchiffrement impossible (mauvais mot de passe/fichier corrompu)\n";
         case ERR_WRITE_FILE:
             return "Erreur : impossible d'écrire dans le fichier\n";
+        case ERR_VAULT_NOT_FOUND:
+            return "Erreur : le coffre n'est pas initialisé\n";
+        case ERR_NOT_VAULT:
+            return "Erreur : le fichier n'est pas un coffre\n";
+        case ERR_READ_FILE:
+            return "Erreur : impossible de lire le fichier\n";
     }
     return "Erreur inconnue\n";
 }
