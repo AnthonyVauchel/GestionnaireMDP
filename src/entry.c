@@ -1,0 +1,50 @@
+#include "GestionnaireMDP.h"
+
+error_code vault_create(Vault *vault){
+    vault->entries = calloc(BASIC_VAULT_CAPACITY, sizeof(Entry));
+    if (!vault->entries){
+        return ERR_NO_MEMORY;
+    }
+    vault->current_capacity = BASIC_VAULT_CAPACITY;
+    vault->entry_count = 0;
+    return OK;
+}
+
+void vault_free(Vault *vault){
+    if (vault->entries != NULL){
+        sodium_memzero(vault->entries, vault->current_capacity * sizeof(Entry));
+        free(vault->entries);
+        vault->entries = NULL;
+        vault->entry_count = 0;
+        vault->current_capacity = 0;
+    }
+}
+
+error_code vault_add_entry(Vault *vault, const Entry *entry){
+    //Si entries vide (après vault_free par ex) on remet à la capacité min
+    if (vault->current_capacity == 0){
+        vault->entries = calloc(vault->current_capacity, sizeof(Entry));
+        if (!vault->entries){
+            return ERR_NO_MEMORY;
+        }
+        vault->current_capacity = BASIC_VAULT_CAPACITY;
+    }
+
+    //Si le nombre d'entry est au maximum on double la capacité
+    if (vault->current_capacity == vault->entry_count){
+        Entry *new = calloc(vault->current_capacity*2, sizeof(Entry));
+        if (!new){
+            return ERR_NO_MEMORY;
+        }
+        memcpy(new, vault->entries, sizeof(Entry)*vault->current_capacity);
+        sodium_memzero(vault->entries, vault->current_capacity * sizeof(Entry));
+        free(vault->entries);
+        vault->entries = new;
+        vault->current_capacity *= 2;
+    }
+
+    //Ajout de la nouvelle entry dans entries
+    vault->entries[vault->entry_count] = *entry;
+    vault->entry_count++;
+    return OK;
+}

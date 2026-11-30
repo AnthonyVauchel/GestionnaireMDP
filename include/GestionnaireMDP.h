@@ -5,6 +5,7 @@
 #include <termios.h>
 #include <unistd.h>
 
+#define MAX_LENGTH_ENTRY 128
 #define MAX_LENGTH_PW 256
 #define MIN_LENGTH_PW 3
 #define VAULT_FILE "coffre.gmdp"
@@ -14,6 +15,19 @@
 #define INDEX_START_SALT 4
 #define INDEX_START_NONCE 20
 #define HEADER_LEN 44 //magic + sel + nonce
+#define BASIC_VAULT_CAPACITY 8
+
+typedef struct{
+    char site[MAX_LENGTH_ENTRY];
+    char username[MAX_LENGTH_ENTRY];
+    char password[MAX_LENGTH_ENTRY];
+} Entry;
+
+typedef struct{
+    Entry *entries;
+    size_t entry_count;
+    size_t current_capacity;
+} Vault;
 
 typedef enum{
     OK = 0,
@@ -44,3 +58,7 @@ error_code decrypt(unsigned char *key, unsigned char *cipher, size_t size, unsig
 error_code exists_vault();
 error_code init_vault(char stockageMPW[MAX_LENGTH_PW]);
 error_code open_vault(const char *password, unsigned char* key, unsigned char **clear_buffer, size_t *clear_buffer_len);
+
+error_code vault_create();
+void vault_free(Vault *vault);
+error_code vault_add_entry(Vault *vault, const Entry *entry);
