@@ -23,7 +23,7 @@ void vault_free(Vault *vault){
 error_code vault_add_entry(Vault *vault, const Entry *entry){
     //Si entries vide (après vault_free par ex) on remet à la capacité min
     if (vault->current_capacity == 0){
-        vault->entries = calloc(vault->current_capacity, sizeof(Entry));
+        vault->entries = calloc(BASIC_VAULT_CAPACITY, sizeof(Entry));
         if (!vault->entries){
             return ERR_NO_MEMORY;
         }
