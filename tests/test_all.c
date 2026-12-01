@@ -1,0 +1,118 @@
+#include "GestionnaireMDP.h"
+
+//Tests dérivation clé
+static void test_derivate_key(void)
+{
+    printf("Dérivation clé\n");
+    char *buffer = "mdp";
+
+    unsigned char salt[crypto_pwhash_SALTBYTES];
+    randombytes_buf(salt, sizeof(salt));
+    unsigned char key1[crypto_secretbox_KEYBYTES];
+    unsigned char key2[crypto_secretbox_KEYBYTES];
+    unsigned char key3[crypto_secretbox_KEYBYTES];
+    derivate_key(buffer, salt, key1);
+    derivate_key(buffer, salt, key2);
+    printf("Comparaison même sel (doit être = 0) %i\n", sodium_memcmp(key1, key2, crypto_secretbox_KEYBYTES));
+    salt[0] ^= 1;
+    derivate_key(buffer, salt, key3);
+    printf("Comparaison sel différent (doit être != 0) %i\n", sodium_memcmp(key1, key3, crypto_secretbox_KEYBYTES));
+}
+
+//Tests chiffrement/déchiffrement
+static void test_encrypt_decrypt()
+{
+    printf("Chiffrement/déchiffrement\n");
+
+    unsigned char key[crypto_secretbox_KEYBYTES];
+    char *clear = "motdepasse123";
+    size_t len_clear = strlen(clear);
+    unsigned char buffer_cipher[len_clear + crypto_secretbox_MACBYTES];
+    unsigned char buffer_clear[len_clear];
+    unsigned char buffer_nonce[crypto_secretbox_NONCEBYTES];
+    encrypt(key, (unsigned char*) clear, len_clear, buffer_cipher, buffer_nonce);
+    size_t len_cipher = len_clear + crypto_secretbox_MACBYTES;
+    decrypt(key, buffer_cipher, len_cipher, buffer_clear, buffer_nonce);
+    printf("Comparaison même mot (doit être = 0) %i\n", memcmp(buffer_clear, clear, len_clear));
+
+    randombytes_buf(key, crypto_secretbox_KEYBYTES);
+    unsigned char cipher1[len_cipher];
+    unsigned char cipher2[len_cipher];
+    unsigned char nonce1[crypto_secretbox_NONCEBYTES];
+    unsigned char nonce2[crypto_secretbox_NONCEBYTES];
+    encrypt(key, (unsigned char *)clear, len_clear, cipher1, nonce1);
+    encrypt(key, (unsigned char *)clear, len_clear, cipher2, nonce2);
+    printf("Comparaison chiffréss du même mot (doit être != 0) %x\n", memcmp(cipher1, cipher2, len_cipher));
+}
+
+//Tests init_vault/unlock_vault
+static void test_vault_file()
+{
+    error_code code;
+    printf("Tests construction coffre\n");
+    char stockageMPW[MAX_LENGTH_PW];
+
+    code = exists_vault();
+    if (code != OK){
+        sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+        fprintf(stderr, "%s\n", error_message(code));
+    }
+    code = ask_new_password(stockageMPW);
+    if (code != OK){
+        sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+        fprintf(stderr, "%s\n", error_message(code));
+    }
+    code = init_vault(stockageMPW);
+    if (code != OK){
+        fprintf(stderr, "%s\n", error_message(code));
+    }
+    code = unlock_vault(stockageMPW);
+    if (code != OK){
+        fprintf(stderr, "%s\n", error_message(code));
+    }
+}
+
+
+//Tests vault_create/vault_add_entry/vault_free
+static void test_entries()
+{
+    printf("Entrées en mémoire\n");
+
+    Vault vault;
+    vault_create(&vault);
+    printf("nb d'entrées à la création = 0 : %d\n", vault.entry_count == 0);
+    printf("capacité à la création = 8 : %d\n", vault.current_capacity == BASIC_VAULT_CAPACITY);
+
+    for (int i = 0; i < 20; i++) {
+        Entry entry;
+        vault_add_entry(&vault, &entry);
+    }
+    printf("nb d'entrées après 20 ajouts = 20 : %d\n", vault.entry_count == 20);
+    printf("capacité après 20 ajouts = 32 : %d\n", vault.current_capacity == 32);
+
+    vault_free(&vault);
+    printf("entry_count = %zu current capacity = %zu\n", vault.entry_count, vault.current_capacity);
+
+    vault_free(&vault);
+    printf("free une deuxieme fois");
+
+    /* Ajout après libération : le coffre doit se recréer */
+    Entry entry;
+    vault_add_entry(&vault, &entry);
+
+    printf("entry_count = %zu current_capacity = %zu\n",vault.entry_count, vault.current_capacity);
+    vault_free(&vault);
+}
+
+int main(void)
+{
+    if (sodium_init() < 0) {
+        fprintf(stderr, "Erreur : impossible d'initialiser sodium\n");
+        return 1;
+    }
+
+    test_derivate_key();
+    test_encrypt_decrypt();
+    test_vault_file();
+    test_entries();
+}
