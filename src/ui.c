@@ -135,6 +135,8 @@ const char *error_message(error_code code){
             return "Erreur : le fichier n'est pas un coffre\n";
         case ERR_READ_FILE:
             return "Erreur : impossible de lire le fichier\n";
+        case ERR_CORR:
+            return "Erreur : contenu corrompu\n";
     }
     return "Erreur inconnue\n";
 }

@@ -96,7 +96,6 @@ static void test_entries()
     vault_free(&vault);
     printf("free une deuxieme fois");
 
-    /* Ajout après libération : le coffre doit se recréer */
     Entry entry;
     vault_add_entry(&vault, &entry);
 
@@ -123,6 +122,45 @@ static void test_entries()
     printf("premiere entree identique (doit etre 0) = %d\n", memcmp(buffer + sizeof(size_t), &vault.entries[0], sizeof(Entry)));
 
     free(buffer);
+
+    Vault original;
+    vault_create(&original);
+
+    for (int i = 0; i < 3; i++) {
+        Entry entry;
+        vault_add_entry(&original, &entry);
+    }
+
+    unsigned char *buffer_deserialize = NULL;
+    size = 0;
+    vault_serialize(&original, &buffer_deserialize, &size);
+
+    Vault restored;
+    error_code code = vault_deserialize(&restored, buffer_deserialize, size);
+    if (code != OK) {
+        fprintf(stderr, "%s\n", error_message(code));
+        return;
+    } else {
+        int same = (restored.entry_count == original.entry_count);
+        for (size_t i = 0; i < original.entry_count; i++) {
+            if (memcmp(&restored.entries[i], &original.entries[i], sizeof(Entry)) != 0){
+                same = 0;
+            }      
+        }
+        printf("aller retour fonctionne (doit etre 1): %d, nb d'entrées dans le restauré : %zu\n", same, restored.entry_count);
+        vault_free(&restored);
+    }
+
+    Vault broken;
+    code = vault_deserialize(&broken, buffer_deserialize, size - 1);
+    printf("buffer tronqué refusé (doit etre != OK) %i\n", code);
+    if (code == OK){
+        vault_free(&broken);
+    }
+        
+    sodium_memzero(buffer_deserialize, size);
+    free(buffer_deserialize);
+    vault_free(&original);
 } 
 
 int main(void)

@@ -43,7 +43,8 @@ typedef enum{
     ERR_WRITE_FILE, //impossible d'écrire dans le fichier
     ERR_VAULT_NOT_FOUND, //le fichier coffre n'existe pas
     ERR_NOT_VAULT, //le fichier n'est pas un coffre
-    ERR_READ_FILE //impossible de lire dans le fichier
+    ERR_READ_FILE, //impossible de lire dans le fichier
+    ERR_CORR //contenu corrompu
 } error_code;
 
 error_code get_master_password(char *buffer, size_t size);
@@ -63,3 +64,4 @@ error_code vault_create();
 void vault_free(Vault *vault);
 error_code vault_add_entry(Vault *vault, const Entry *entry);
 error_code vault_serialize(const Vault *vault, unsigned char **out_buffer, size_t *out_len);
+error_code vault_deserialize(Vault *vault, const unsigned char *buffer, size_t len_buffer);

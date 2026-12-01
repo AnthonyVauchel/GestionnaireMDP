@@ -67,3 +67,36 @@ error_code vault_serialize(const Vault *vault, unsigned char **out_buffer, size_
 
     return OK;
 }
+
+error_code vault_deserialize(Vault *vault, const unsigned char *buffer, size_t len_buffer){
+    error_code code;
+
+    if (len_buffer < sizeof(size_t)){
+        return ERR_CORR;
+    }
+    size_t entry_count;
+    memcpy(&entry_count, buffer, sizeof(size_t));
+
+    if (len_buffer != sizeof(size_t) + (entry_count * sizeof(Entry))){
+        return ERR_CORR;
+    }
+
+    code = vault_create(vault);
+    if (code != OK){
+        return code;
+    }
+
+    for (size_t i = 0; i < entry_count; i++){
+        Entry tmp;
+        memcpy(&tmp, buffer + sizeof(size_t) + (i * sizeof(Entry)), sizeof(Entry));
+        code = vault_add_entry(vault, &tmp);
+        if (code != OK){
+            vault_free(vault);
+            sodium_memzero(&tmp, sizeof(Entry));
+            return code;
+        }
+        sodium_memzero(&tmp, sizeof(Entry));
+    }
+
+    return OK;
+}
