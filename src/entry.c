@@ -48,3 +48,22 @@ error_code vault_add_entry(Vault *vault, const Entry *entry){
     vault->entry_count++;
     return OK;
 }
+
+error_code vault_serialize(const Vault *vault, unsigned char **out_buffer, size_t *out_len){
+    size_t len = sizeof(size_t) + (vault->entry_count * sizeof(Entry));
+    unsigned char *result = malloc(len);
+    if (!result){
+        return ERR_NO_MEMORY;
+    }
+
+
+    memcpy(result, &vault->entry_count, sizeof(size_t));
+    if (vault->entry_count > 0){
+        memcpy(result + sizeof(size_t), vault->entries, vault->entry_count * sizeof(Entry));
+    }
+    
+    *out_buffer = result;
+    *out_len = len;
+
+    return OK;
+}

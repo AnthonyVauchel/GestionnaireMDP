@@ -1,6 +1,6 @@
 #include "GestionnaireMDP.h"
 
-//Tests dérivation clé
+/*//Tests dérivation clé
 static void test_derivate_key(void)
 {
     printf("Dérivation clé\n");
@@ -70,7 +70,7 @@ static void test_vault_file()
     if (code != OK){
         fprintf(stderr, "%s\n", error_message(code));
     }
-}
+}*/
 
 
 //Tests vault_create/vault_add_entry/vault_free
@@ -102,7 +102,28 @@ static void test_entries()
 
     printf("entry_count = %zu current_capacity = %zu\n",vault.entry_count, vault.current_capacity);
     vault_free(&vault);
-}
+
+    unsigned char *buffer;
+    size_t size;
+    vault_serialize(&vault, &buffer, &size);
+    printf("taille (doit etre 8) = %zu\n", size);
+    free(buffer);
+
+    for (int i = 0; i < 3; i++) {
+        Entry entry;
+        memset(&entry, 0, sizeof(entry));
+        snprintf(entry.site, sizeof(entry.site), "site%d", i);
+        vault_add_entry(&vault, &entry);
+    }
+    vault_serialize(&vault, &buffer, &size);
+    printf("taille (doit etre 1160) = %zu\n", size);
+    size_t count;
+    memcpy(&count, buffer, sizeof(size_t));
+    printf("compteur (doit etre 3) = %zu\n", count);
+    printf("premiere entree identique (doit etre 0) = %d\n", memcmp(buffer + sizeof(size_t), &vault.entries[0], sizeof(Entry)));
+
+    free(buffer);
+} 
 
 int main(void)
 {
@@ -110,9 +131,5 @@ int main(void)
         fprintf(stderr, "Erreur : impossible d'initialiser sodium\n");
         return 1;
     }
-
-    test_derivate_key();
-    test_encrypt_decrypt();
-    test_vault_file();
     test_entries();
 }

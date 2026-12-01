@@ -7,12 +7,12 @@ SRC = src/main.c src/ui.c src/crypto.c src/vault.c src/entry.c
 TEST = tests/test_all.c
 OBJ = $(SRC:.c=.o)
  
-all: $(NAME)
+all: $(NAME) $(NAME_TEST)
  
 $(NAME): $(OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
 
-test :
+test_runner :
 	$(CC) $(CFLAGS) -o test_runner $(TEST) $(filter-out src/main.c,$(SRC)) $(LDLIBS)
 	./test_runner
  

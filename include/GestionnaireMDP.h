@@ -62,3 +62,4 @@ error_code open_vault(const char *password, unsigned char* key, unsigned char **
 error_code vault_create();
 void vault_free(Vault *vault);
 error_code vault_add_entry(Vault *vault, const Entry *entry);
+error_code vault_serialize(const Vault *vault, unsigned char **out_buffer, size_t *out_len);
