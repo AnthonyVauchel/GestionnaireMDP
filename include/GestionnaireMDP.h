@@ -9,6 +9,7 @@
 #define MAX_LENGTH_PW 256
 #define MIN_LENGTH_PW 3
 #define VAULT_FILE "coffre.gmdp"
+#define VAULT_TMP_FILE VAULT_FILE ".tmp"
 #define VAULT_MAGIC "GMDP"
 #define VAULT_MAGIC_LEN 4
 #define MIN_LENGTH_VAULT 60 //4 + 16 + 24 + 16 = magic + sel + nonce + tag
@@ -58,7 +59,8 @@ error_code decrypt(unsigned char *key, unsigned char *cipher, size_t size, unsig
 
 error_code exists_vault();
 error_code init_vault(char stockageMPW[MAX_LENGTH_PW]);
-error_code open_vault(const char *password, unsigned char* key, unsigned char **clear_buffer, size_t *clear_buffer_len);
+error_code open_vault(const char *password, unsigned char* key, unsigned char **clear_buffer, size_t *clear_buffer_len, unsigned char *salt_out);
+error_code vault_save(const Vault *vault, unsigned char *key, unsigned char *salt);
 
 error_code vault_create();
 void vault_free(Vault *vault);

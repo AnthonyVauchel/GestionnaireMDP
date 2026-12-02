@@ -70,7 +70,7 @@ static void test_vault_file()
     if (code != OK){
         fprintf(stderr, "%s\n", error_message(code));
     }
-}*/
+}
 
 
 //Tests vault_create/vault_add_entry/vault_free
@@ -161,7 +161,53 @@ static void test_entries()
     sodium_memzero(buffer_deserialize, size);
     free(buffer_deserialize);
     vault_free(&original);
-} 
+}*/
+
+static void test_save()
+{
+    // Tests vault_save
+    error_code code;
+    remove(VAULT_FILE);
+    unsigned char salt[crypto_pwhash_SALTBYTES];
+    randombytes_buf(salt, sizeof(salt));
+    unsigned char key[crypto_secretbox_KEYBYTES];
+    derivate_key("mdp", salt, key);
+
+    Vault to_save;
+    vault_create(&to_save);
+    for (int i = 0; i < 2; i++) {
+        Entry entry;
+        memset(&entry, 0, sizeof(entry));
+        snprintf(entry.site, sizeof(entry.site), "site%d", i);
+        vault_add_entry(&to_save, &entry);
+    }
+
+    code = vault_save(&to_save, key, salt);
+    printf("save (doit etre 0) = %d\n", code);
+
+    FILE *f = fopen(VAULT_TMP_FILE, "r");
+    printf("fichier tmp supprime (doit etre 1) = %d\n", f == NULL);
+    if (f) fclose(f);
+
+    unsigned char key2[crypto_secretbox_KEYBYTES];
+    unsigned char salt2[crypto_pwhash_SALTBYTES];
+    unsigned char *clear = NULL;
+    size_t clear_len = 0;
+    code = open_vault("mdp", key2, &clear, &clear_len, salt2);
+    printf("reouverture (doit etre 0) = %d\n", code);
+
+    Vault reloaded;
+    vault_deserialize(&reloaded, clear, clear_len);
+    printf("nb entrees apres reouverture (doit etre 2) = %zu\n", reloaded.entry_count);
+    printf("premiere entree identique (doit etre 0) = %d\n",
+            memcmp(&reloaded.entries[0], &to_save.entries[0], sizeof(Entry)));
+
+    free(clear);
+    vault_free(&reloaded);
+    vault_free(&to_save);
+    remove(VAULT_FILE);
+}
+
 
 int main(void)
 {
@@ -169,5 +215,6 @@ int main(void)
         fprintf(stderr, "Erreur : impossible d'initialiser sodium\n");
         return 1;
     }
-    test_entries();
+    test_save();
+    
 }

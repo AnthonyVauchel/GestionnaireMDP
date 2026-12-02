@@ -60,7 +60,7 @@ error_code init_vault(char stockageMPW[MAX_LENGTH_PW]){
     return OK;
 }
 
-error_code open_vault(const char *password, unsigned char* key, unsigned char **clear_buffer, size_t *clear_buffer_len){
+error_code open_vault(const char *password, unsigned char* key, unsigned char **clear_buffer, size_t *clear_buffer_len, unsigned char *salt_out){
     //Ouverture du fichier coffre
     FILE *vault = fopen(VAULT_FILE, "rb");
     if (!vault){
@@ -105,12 +105,11 @@ error_code open_vault(const char *password, unsigned char* key, unsigned char **
         return ERR_NOT_VAULT;
     }
 
-    unsigned char salt[crypto_pwhash_SALTBYTES];
-    memcpy(salt, data + INDEX_START_SALT, crypto_pwhash_SALTBYTES);
+    memcpy(salt_out, data + INDEX_START_SALT, crypto_pwhash_SALTBYTES);
     unsigned char nonce[crypto_secretbox_NONCEBYTES];
     memcpy(nonce, data + INDEX_START_NONCE, crypto_secretbox_NONCEBYTES);
 
-    error_code code = derivate_key(password, salt, key);
+    error_code code = derivate_key(password, salt_out, key);
     if (code != OK){
         free(data);
         fclose(vault);
@@ -146,5 +145,51 @@ error_code open_vault(const char *password, unsigned char* key, unsigned char **
     *clear_buffer_len = clear_len;
     free(data);
     fclose(vault);
+    return OK;
+}
+
+error_code vault_save(const Vault *vault, unsigned char *key, unsigned char *salt){
+    error_code code;
+    unsigned char *buffer_clear = NULL;
+    size_t size;
+
+    code = vault_serialize(vault, &buffer_clear, &size);
+    if (code != OK){
+        return code;
+    }
+    unsigned char *buffer_cipher = malloc(size + crypto_secretbox_MACBYTES);
+    if (!buffer_cipher){
+        sodium_memzero(buffer_clear, size);
+        free(buffer_clear);
+        return ERR_NO_MEMORY;
+    }
+    unsigned char nonce[crypto_secretbox_NONCEBYTES];
+    code = encrypt(key, buffer_clear, size, buffer_cipher, nonce);
+    if (code != OK){
+        sodium_memzero(buffer_clear, size);
+        free(buffer_clear);
+        free(buffer_cipher);
+        return code;
+    }
+    sodium_memzero(buffer_clear, size);
+    free(buffer_clear);
+
+    FILE *tmp = fopen(VAULT_TMP_FILE, "wb");
+    if (!tmp){
+        free(buffer_cipher);
+        return ERR_WRITE_FILE;
+    }
+
+    if (fwrite(VAULT_MAGIC, 1, VAULT_MAGIC_LEN, tmp) != VAULT_MAGIC_LEN || fwrite(salt, 1, crypto_pwhash_SALTBYTES, tmp) != crypto_pwhash_SALTBYTES ||fwrite(nonce, 1, crypto_secretbox_NONCEBYTES, tmp) != crypto_secretbox_NONCEBYTES || fwrite(buffer_cipher, 1, size + crypto_secretbox_MACBYTES, tmp) != size + crypto_secretbox_MACBYTES){
+        fclose(tmp);
+        remove(VAULT_TMP_FILE);
+        free(buffer_cipher);
+        return ERR_WRITE_FILE;
+    }
+
+    fclose(tmp);
+    free(buffer_cipher);
+    rename(VAULT_TMP_FILE, VAULT_FILE);
+
     return OK;
 }

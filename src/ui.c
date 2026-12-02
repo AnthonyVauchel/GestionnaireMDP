@@ -76,6 +76,7 @@ error_code ask_new_password(char stockageMPW[MAX_LENGTH_PW]){
 error_code unlock_vault(char stockageMPW[MAX_LENGTH_PW]){
     error_code code;
     unsigned char key[crypto_secretbox_KEYBYTES];
+    unsigned char salt[crypto_pwhash_SALTBYTES];
     unsigned char *clear_buffer = NULL;
     size_t size_clear = 0;
 
@@ -88,7 +89,7 @@ error_code unlock_vault(char stockageMPW[MAX_LENGTH_PW]){
     }
 
     //Ouverture du coffre
-    code = open_vault(stockageMPW, key, &clear_buffer, &size_clear);
+    code = open_vault(stockageMPW, key, &clear_buffer, &size_clear, salt);
     if (code != OK){
         sodium_memzero(stockageMPW, MAX_LENGTH_PW);
         return code;
