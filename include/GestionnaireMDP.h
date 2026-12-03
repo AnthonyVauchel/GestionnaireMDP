@@ -37,7 +37,7 @@ typedef enum{
     ERR_PW_TOO_SHORT, //mot de passe trop court
     ERR_TERMINAL, //erreur de configuration du terminal
     ERR_READ_INTERRUPTED, //lecture interrompue
-    ERR_PW_EMPTY, //mot de passe vide
+    ERR_EMPTY_INPUT, //input vide
     ERR_NO_MEMORY, //mémoire insuffisante
     ERR_ENCRYPT, //chiffrement impossible
     ERR_DECRYPT, //mauvais mot de passe ou fichier modifié
@@ -51,6 +51,8 @@ typedef enum{
 error_code get_master_password(char *buffer, size_t size);
 error_code ask_new_password(char stockageMPW[MAX_LENGTH_PW]);
 error_code unlock_vault(char stockageMPW[MAX_LENGTH_PW], Vault *vault, unsigned char *out_key, unsigned char *out_salt);
+void print_entries(Vault *vault);
+error_code ask_entry(Entry *entry);
 const char *error_message(error_code code);
 
 error_code derivate_key(const char *password, const unsigned char *salt, unsigned char *key);

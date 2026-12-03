@@ -27,7 +27,7 @@ error_code get_master_password(char *buffer, size_t size){
     //Si l'utilisateur n'entre rien
     buffer[strcspn(buffer, "\n")] = '\0';
     if (strlen(res) == 0){
-        return ERR_PW_EMPTY;
+        return ERR_EMPTY_INPUT;
     }
 
     return OK;
@@ -109,6 +109,54 @@ error_code unlock_vault(char stockageMPW[MAX_LENGTH_PW], Vault *vault, unsigned 
     return OK;
 }
 
+void print_entries(Vault *vault){
+    if (vault->entry_count == 0){
+        printf("\nCoffre vide\n");
+    } else {
+        for (size_t i = 0; i < vault->entry_count; i++){
+            printf("\nSite : %s\nIdentifiant : %s\n", vault->entries[i].site, vault->entries[i].username);
+        }
+    }
+}
+
+error_code ask_entry(Entry *entry){
+    error_code code;
+    memset(entry, 0, sizeof(Entry));
+    char buffer[MAX_LENGTH_ENTRY];
+
+    printf("\nVeuillez entrer le nom du site :\n");
+    if (fgets(buffer, sizeof(buffer), stdin) == NULL){
+        return ERR_READ_INTERRUPTED;
+    }
+    buffer[strcspn(buffer, "\n")] = '\0';
+    if (buffer[0] == '\0'){
+        return ERR_EMPTY_INPUT;
+    }
+    strcpy(entry->site, buffer);
+
+    printf("\nVeuillez entrer votre identifiant :\n");
+    if (fgets(buffer, sizeof(buffer), stdin) == NULL){
+        return ERR_READ_INTERRUPTED;
+    }
+    buffer[strcspn(buffer, "\n")] = '\0';
+    if (buffer[0] == '\0'){
+        return ERR_EMPTY_INPUT;
+    }
+    strcpy(entry->username, buffer);
+
+    printf("\nVeuillez entrer votre mot de passe :\n");
+    code = get_master_password(buffer, MAX_LENGTH_ENTRY);
+    if (code != OK){
+        sodium_memzero(buffer, MAX_LENGTH_ENTRY);
+        sodium_memzero(entry, sizeof(Entry));
+        return code;
+    }
+    strcpy(entry->password, buffer);
+
+    sodium_memzero(buffer, MAX_LENGTH_ENTRY);
+    return OK;
+}
+
 const char *error_message(error_code code){
     switch (code){
         case OK:
@@ -123,8 +171,8 @@ const char *error_message(error_code code){
             return "Erreur : impossible de configurer le terminal\n";
         case ERR_READ_INTERRUPTED:
             return "Erreur : lecture interrompue\n";
-        case ERR_PW_EMPTY:
-            return "Erreur : le mot de passe saisi est vide\n";
+        case ERR_EMPTY_INPUT:
+            return "Erreur : une input saisie est vide\n";
         case ERR_NO_MEMORY:
             return "Erreur : mémoire insuffisante\n";
         case ERR_ENCRYPT:

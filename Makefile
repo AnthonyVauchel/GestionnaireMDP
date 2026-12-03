@@ -20,6 +20,6 @@ clean:
 	rm -f $(OBJ)
 
 fclean: clean
-	rm -f $(NAME) $(NAME_TEST) *.gmdp
+	rm -f $(NAME) $(NAME_TEST)
 
 re: fclean all
