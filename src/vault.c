@@ -26,36 +26,20 @@ error_code init_vault(char stockageMPW[MAX_LENGTH_PW]){
     }
     sodium_memzero(stockageMPW, MAX_LENGTH_PW);
 
-    //Chiffrement du coffre vide
-    unsigned char cipher_buffer[crypto_secretbox_MACBYTES];
-    unsigned char nonce[crypto_secretbox_NONCEBYTES];
-    unsigned char empty[1];
-    code = encrypt(key, empty, 0, cipher_buffer, nonce);
+    Vault vault;
+    code = vault_create(&vault);
     if (code != OK){
         sodium_memzero(key, crypto_secretbox_KEYBYTES);
         return code;
     }
-
-    //Écriture des données à retenir dans le coffre
-    FILE *vault = fopen(VAULT_FILE, "wb");
-    if (!vault){
+    code = vault_save(&vault, key, salt);
+    if (code != OK){
         sodium_memzero(key, crypto_secretbox_KEYBYTES);
-        return ERR_WRITE_FILE;
+        vault_free(&vault);
+        return code;
     }
 
-    if (fwrite(VAULT_MAGIC, 1, VAULT_MAGIC_LEN, vault) != VAULT_MAGIC_LEN || fwrite(salt, 1, sizeof(salt), vault ) != sizeof(salt) || fwrite(nonce, 1, sizeof(nonce), vault) != sizeof(nonce) || fwrite(cipher_buffer, 1, sizeof(cipher_buffer), vault) != sizeof(cipher_buffer)){
-        fclose(vault);
-        remove(VAULT_FILE);
-        sodium_memzero(key, crypto_secretbox_KEYBYTES);
-        return ERR_WRITE_FILE;
-    }
-
-    if (fclose(vault) != 0){
-        remove(VAULT_FILE);
-        sodium_memzero(key, crypto_secretbox_KEYBYTES);
-        return ERR_WRITE_FILE;
-    }
-
+    vault_free(&vault);
     sodium_memzero(key, crypto_secretbox_KEYBYTES);
     return OK;
 }
