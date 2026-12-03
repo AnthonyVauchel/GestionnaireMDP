@@ -7,7 +7,7 @@ error_code derivate_key(const char *password, const unsigned char *salt, unsigne
     return OK;
 }
 
-error_code encrypt(unsigned char *key, unsigned char *clear, size_t size, unsigned char *cipher_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]){
+error_code encrypt(const unsigned char *key, const unsigned char *clear, size_t size, unsigned char *cipher_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]){
     randombytes_buf(nonce, crypto_secretbox_NONCEBYTES);
     if (crypto_secretbox_easy(cipher_text, clear, size, nonce, key) != 0){
         return ERR_ENCRYPT;
@@ -15,7 +15,7 @@ error_code encrypt(unsigned char *key, unsigned char *clear, size_t size, unsign
     return OK;
 }
 
-error_code decrypt(unsigned char *key, unsigned char *cipher, size_t size, unsigned char *clear_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]){
+error_code decrypt(const unsigned char *key, const unsigned char *cipher, size_t size, unsigned char *clear_text, const unsigned char nonce[crypto_secretbox_NONCEBYTES]){
     if (size < crypto_secretbox_MACBYTES){
         return ERR_DECRYPT;
     }

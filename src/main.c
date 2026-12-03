@@ -10,86 +10,107 @@ int main(int argc, char *argv[]){
         fprintf(stderr, "Utilisation : ./gestionnaireMDP <action>\n");
         return 1;
     }
+
     error_code code;
 
+    //-----INITIALISATION-----
     if (strcmp(argv[1], "init") == 0){
-        char stockageMPW[MAX_LENGTH_PW];
+        char buffer_MPW[MAX_LENGTH_PW];
 
-        //Vérification de l'existance du coffre
+        //Vérification de l'existence du coffre
         code = exists_vault();
         if (code != OK){
-            sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+            sodium_memzero(buffer_MPW, MAX_LENGTH_PW);
             fprintf(stderr, "%s\n", error_message(code));
             return 1;
         }
 
         //Création du mdp
-        code = ask_new_password(stockageMPW);
+        code = ask_master_password(buffer_MPW);
         if (code != OK){
-            sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+            sodium_memzero(buffer_MPW, MAX_LENGTH_PW);
             fprintf(stderr, "%s\n", error_message(code));
             return 1;
         }
         
         //Initialisation du coffre
-        code = init_vault(stockageMPW);
+        code = init_vault(buffer_MPW);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
             return 1;
         }
+    
+    //-----OUVERTURE-----
     } else if (strcmp(argv[1], "open") == 0){
-        char stockageMPW[MAX_LENGTH_PW];
+        char buffer_MPW[MAX_LENGTH_PW];
         Vault vault;
         unsigned char key[crypto_secretbox_KEYBYTES];
         unsigned char salt[crypto_pwhash_SALTBYTES];
-        code = unlock_vault(stockageMPW, &vault, key, salt);
+
+        //Déverrouillage du coffre 
+        code = unlock_vault(buffer_MPW, &vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
             return 1;
         }
+        //Écriture des entrées
         print_entries(&vault);
-        vault_free(&vault);
+
+        free_vault(&vault);
         sodium_memzero(key, crypto_secretbox_KEYBYTES);
+
+    //-----AJOUT-----
     } else if (strcmp(argv[1], "add") == 0) {
-        char stockageMPW[MAX_LENGTH_PW];
+        char buffer_MPW[MAX_LENGTH_PW];
         Vault vault;
         unsigned char key[crypto_secretbox_KEYBYTES];
         unsigned char salt[crypto_pwhash_SALTBYTES];
-        code = unlock_vault(stockageMPW, &vault, key, salt);
+
+        //Déverrouillage du coffre 
+        code = unlock_vault(buffer_MPW, &vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
             sodium_memzero(key, crypto_secretbox_KEYBYTES);
             return 1;
         }
+
+        //Demande les données à mettre dans la nouvelle entrée
         Entry toAdd;
         code = ask_entry(&toAdd);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            vault_free(&vault);
+            free_vault(&vault);
             sodium_memzero(key, crypto_secretbox_KEYBYTES);
             sodium_memzero(&toAdd, sizeof(Entry));
             return 1;
         }
-        code = vault_add_entry(&vault, &toAdd);
+
+        //Ajoute la nouvelle entrée dans le coffre 
+        code = add_entry_vault(&vault, &toAdd);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            vault_free(&vault);
+            free_vault(&vault);
             sodium_memzero(key, crypto_secretbox_KEYBYTES);
             sodium_memzero(&toAdd, sizeof(Entry));
             return 1;
         }
         sodium_memzero(&toAdd, sizeof(Entry));
-        code = vault_save(&vault, key, salt);
+
+        //Sauvegarde
+        code = save_vault(&vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            vault_free(&vault);
+            free_vault(&vault);
             sodium_memzero(key, crypto_secretbox_KEYBYTES);
             return 1;
         }
-        vault_free(&vault);
+
+        free_vault(&vault);
         sodium_memzero(key, crypto_secretbox_KEYBYTES);
+
     } else {
         fprintf(stderr, "Action inconnue. Action possible :\n init\n open\n");
+        return 1;
     }
 
     return 0;

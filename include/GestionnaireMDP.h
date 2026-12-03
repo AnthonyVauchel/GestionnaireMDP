@@ -48,24 +48,24 @@ typedef enum{
     ERR_CORR //contenu corrompu
 } error_code;
 
-error_code get_master_password(char *buffer, size_t size);
-error_code ask_new_password(char stockageMPW[MAX_LENGTH_PW]);
-error_code unlock_vault(char stockageMPW[MAX_LENGTH_PW], Vault *vault, unsigned char *out_key, unsigned char *out_salt);
-void print_entries(Vault *vault);
+error_code get_password(char *buffer_PW, size_t size_PW);
+error_code ask_master_password(char buffer_MPW[MAX_LENGTH_PW]);
+error_code unlock_vault(char buffer_MPW[MAX_LENGTH_PW], Vault *vault_to_unlock, unsigned char *out_key, unsigned char *out_salt);
+void print_entries(const Vault *vault);
 error_code ask_entry(Entry *entry);
 const char *error_message(error_code code);
 
 error_code derivate_key(const char *password, const unsigned char *salt, unsigned char *key);
-error_code encrypt(unsigned char *key, unsigned char *clear, size_t size, unsigned char *cipher_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]);
-error_code decrypt(unsigned char *key, unsigned char *cipher, size_t size, unsigned char *clear_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]);
+error_code encrypt(const unsigned char *key, const unsigned char *clear, size_t size, unsigned char *cipher_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]);
+error_code decrypt(const unsigned char *key, const unsigned char *cipher, size_t size, unsigned char *clear_text, const unsigned char nonce[crypto_secretbox_NONCEBYTES]);
 
 error_code exists_vault();
-error_code init_vault(char stockageMPW[MAX_LENGTH_PW]);
+error_code init_vault(char buffer_MPW[MAX_LENGTH_PW]);
 error_code open_vault(const char *password, unsigned char* key, unsigned char **clear_buffer, size_t *clear_buffer_len, unsigned char *salt_out);
-error_code vault_save(const Vault *vault, unsigned char *key, unsigned char *salt);
+error_code save_vault(const Vault *vault, const unsigned char *key, const unsigned char *salt);
 
-error_code vault_create();
-void vault_free(Vault *vault);
-error_code vault_add_entry(Vault *vault, const Entry *entry);
-error_code vault_serialize(const Vault *vault, unsigned char **out_buffer, size_t *out_len);
-error_code vault_deserialize(Vault *vault, const unsigned char *buffer, size_t len_buffer);
+error_code create_vault(Vault *vault);
+void free_vault(Vault *vault);
+error_code add_entry_vault(Vault *vault, const Entry *entry);
+error_code serialize_vault(const Vault *vault, unsigned char **out_buffer, size_t *out_size);
+error_code deserialize_vault(Vault *vault, const unsigned char *buffer, size_t len_buffer);

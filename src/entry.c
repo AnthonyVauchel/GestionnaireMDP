@@ -1,16 +1,20 @@
 #include "GestionnaireMDP.h"
 
-error_code vault_create(Vault *vault){
+error_code create_vault(Vault *vault){
+    //Allocation de la mémoire pour x entrées
     vault->entries = calloc(BASIC_VAULT_CAPACITY, sizeof(Entry));
     if (!vault->entries){
         return ERR_NO_MEMORY;
     }
+
+    //Initialisation de la capacité actuelle et du nb d'entrées
     vault->current_capacity = BASIC_VAULT_CAPACITY;
     vault->entry_count = 0;
     return OK;
 }
 
-void vault_free(Vault *vault){
+void free_vault(Vault *vault){
+    //On libère toutes les entrées et on met le reste à 0
     if (vault->entries != NULL){
         sodium_memzero(vault->entries, vault->current_capacity * sizeof(Entry));
         free(vault->entries);
@@ -20,7 +24,7 @@ void vault_free(Vault *vault){
     }
 }
 
-error_code vault_add_entry(Vault *vault, const Entry *entry){
+error_code add_entry_vault(Vault *vault, const Entry *entry_to_add){
     //Si entries vide (après vault_free par ex) on remet à la capacité min
     if (vault->current_capacity == 0){
         vault->entries = calloc(BASIC_VAULT_CAPACITY, sizeof(Entry));
@@ -36,6 +40,7 @@ error_code vault_add_entry(Vault *vault, const Entry *entry){
         if (!new){
             return ERR_NO_MEMORY;
         }
+        //On remplace l'ancien tableau d'entries par le nv
         memcpy(new, vault->entries, sizeof(Entry)*vault->current_capacity);
         sodium_memzero(vault->entries, vault->current_capacity * sizeof(Entry));
         free(vault->entries);
@@ -44,54 +49,54 @@ error_code vault_add_entry(Vault *vault, const Entry *entry){
     }
 
     //Ajout de la nouvelle entry dans entries
-    vault->entries[vault->entry_count] = *entry;
+    vault->entries[vault->entry_count] = *entry_to_add;
     vault->entry_count++;
     return OK;
 }
 
-error_code vault_serialize(const Vault *vault, unsigned char **out_buffer, size_t *out_len){
-    size_t len = sizeof(size_t) + (vault->entry_count * sizeof(Entry));
-    unsigned char *result = malloc(len);
+error_code serialize_vault(const Vault *vault, unsigned char **out_buffer, size_t *out_size){
+    //Allocation de la mémoire nécessaire
+    size_t size = sizeof(size_t) + (vault->entry_count * sizeof(Entry));
+    unsigned char *result = malloc(size);
     if (!result){
         return ERR_NO_MEMORY;
     }
 
-
+    //Écriture des octets de données
     memcpy(result, &vault->entry_count, sizeof(size_t));
     if (vault->entry_count > 0){
         memcpy(result + sizeof(size_t), vault->entries, vault->entry_count * sizeof(Entry));
     }
-    
-    *out_buffer = result;
-    *out_len = len;
 
+    *out_buffer = result;
+    *out_size = size;
     return OK;
 }
 
-error_code vault_deserialize(Vault *vault, const unsigned char *buffer, size_t len_buffer){
+error_code deserialize_vault(Vault *vault, const unsigned char *buffer, size_t buffer_size){
     error_code code;
 
-    if (len_buffer < sizeof(size_t)){
+    if (buffer_size < sizeof(size_t)){
         return ERR_CORR;
     }
     size_t entry_count;
     memcpy(&entry_count, buffer, sizeof(size_t));
 
-    if (len_buffer != sizeof(size_t) + (entry_count * sizeof(Entry))){
+    if (buffer_size != sizeof(size_t) + (entry_count * sizeof(Entry))){
         return ERR_CORR;
     }
 
-    code = vault_create(vault);
+    //On crée le coffre résultant et on ajoute toutes les Entrys
+    code = create_vault(vault);
     if (code != OK){
         return code;
     }
-
     for (size_t i = 0; i < entry_count; i++){
         Entry tmp;
         memcpy(&tmp, buffer + sizeof(size_t) + (i * sizeof(Entry)), sizeof(Entry));
-        code = vault_add_entry(vault, &tmp);
+        code = add_entry_vault(vault, &tmp);
         if (code != OK){
-            vault_free(vault);
+            free_vault(vault);
             sodium_memzero(&tmp, sizeof(Entry));
             return code;
         }

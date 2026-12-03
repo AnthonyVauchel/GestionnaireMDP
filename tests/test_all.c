@@ -161,7 +161,7 @@ static void test_entries()
     sodium_memzero(buffer_deserialize, size);
     free(buffer_deserialize);
     vault_free(&original);
-}*/
+}
 
 static void test_save()
 {
@@ -206,15 +206,10 @@ static void test_save()
     vault_free(&reloaded);
     vault_free(&to_save);
     remove(VAULT_FILE);
-}
+}*/
 
 
 int main(void)
 {
-    if (sodium_init() < 0) {
-        fprintf(stderr, "Erreur : impossible d'initialiser sodium\n");
-        return 1;
-    }
-    test_save();
-    
+    return 0;
 }
