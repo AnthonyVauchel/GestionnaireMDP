@@ -39,11 +39,17 @@ int main(int argc, char *argv[]){
         }
     } else if (strcmp(argv[1], "open") == 0){
         char stockageMPW[MAX_LENGTH_PW];
-        code = unlock_vault(stockageMPW);
+        Vault vault;
+        unsigned char key[crypto_secretbox_KEYBYTES];
+        unsigned char salt[crypto_pwhash_SALTBYTES];
+        code = unlock_vault(stockageMPW, &vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
             return 1;
         }
+        printf(" nb entrées : %zu\n", vault.entry_count);
+        vault_free(&vault);
+        sodium_memzero(key, crypto_secretbox_KEYBYTES);
     } else {
         fprintf(stderr, "Action inconnue. Action possible :\n init\n open\n");
     }

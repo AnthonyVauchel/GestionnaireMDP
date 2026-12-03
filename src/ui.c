@@ -73,10 +73,8 @@ error_code ask_new_password(char stockageMPW[MAX_LENGTH_PW]){
     return OK;
 }
 
-error_code unlock_vault(char stockageMPW[MAX_LENGTH_PW]){
+error_code unlock_vault(char stockageMPW[MAX_LENGTH_PW], Vault *vault, unsigned char *out_key, unsigned char *out_salt){
     error_code code;
-    unsigned char key[crypto_secretbox_KEYBYTES];
-    unsigned char salt[crypto_pwhash_SALTBYTES];
     unsigned char *clear_buffer = NULL;
     size_t size_clear = 0;
 
@@ -89,20 +87,25 @@ error_code unlock_vault(char stockageMPW[MAX_LENGTH_PW]){
     }
 
     //Ouverture du coffre
-    code = open_vault(stockageMPW, key, &clear_buffer, &size_clear, salt);
+    code = open_vault(stockageMPW, out_key, &clear_buffer, &size_clear, out_salt);
     if (code != OK){
         sodium_memzero(stockageMPW, MAX_LENGTH_PW);
+        sodium_memzero(out_key, crypto_secretbox_KEYBYTES);
         return code;
     }
     sodium_memzero(stockageMPW, MAX_LENGTH_PW);
 
-    //Affichage A RETIRER PLUS TARD
-    printf("%zu octets\n", size_clear);
+    code = vault_deserialize(vault, clear_buffer, size_clear);
+    if (code != OK){
+        sodium_memzero(clear_buffer, size_clear);
+        sodium_memzero(out_key, crypto_secretbox_KEYBYTES);
+        free(clear_buffer);
+        return code;
+    }
 
     //Effacement des données sensibles
     sodium_memzero(clear_buffer, size_clear);
     free(clear_buffer);
-    sodium_memzero(key, sizeof(key));
     return OK;
 }
 

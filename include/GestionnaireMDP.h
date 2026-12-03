@@ -50,7 +50,7 @@ typedef enum{
 
 error_code get_master_password(char *buffer, size_t size);
 error_code ask_new_password(char stockageMPW[MAX_LENGTH_PW]);
-error_code unlock_vault(char stockageMPW[MAX_LENGTH_PW]);
+error_code unlock_vault(char stockageMPW[MAX_LENGTH_PW], Vault *vault, unsigned char *out_key, unsigned char *out_salt);
 const char *error_message(error_code code);
 
 error_code derivate_key(const char *password, const unsigned char *salt, unsigned char *key);
