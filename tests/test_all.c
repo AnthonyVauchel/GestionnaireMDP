@@ -1,7 +1,7 @@
 #include "GestionnaireMDP.h"
 
-/*//Tests dérivation clé
-static void test_derivate_key(void)
+//Tests dérivation clé
+static void test_derivate_key()
 {
     printf("Dérivation clé\n");
     char *buffer = "mdp";
@@ -25,6 +25,7 @@ static void test_encrypt_decrypt()
     printf("Chiffrement/déchiffrement\n");
 
     unsigned char key[crypto_secretbox_KEYBYTES];
+    randombytes_buf(key, sizeof(key));
     char *clear = "motdepasse123";
     size_t len_clear = strlen(clear);
     unsigned char buffer_cipher[len_clear + crypto_secretbox_MACBYTES];
@@ -48,16 +49,19 @@ static void test_encrypt_decrypt()
 //Tests init_vault/unlock_vault
 static void test_vault_file()
 {
+    Vault vault;
     error_code code;
     printf("Tests construction coffre\n");
     char stockageMPW[MAX_LENGTH_PW];
+    unsigned char key[crypto_secretbox_KEYBYTES];
+    unsigned char salt[crypto_pwhash_SALTBYTES];
 
     code = exists_vault();
     if (code != OK){
         sodium_memzero(stockageMPW, MAX_LENGTH_PW);
         fprintf(stderr, "%s\n", error_message(code));
     }
-    code = ask_new_password(stockageMPW);
+    code = ask_master_password(stockageMPW);
     if (code != OK){
         sodium_memzero(stockageMPW, MAX_LENGTH_PW);
         fprintf(stderr, "%s\n", error_message(code));
@@ -66,45 +70,45 @@ static void test_vault_file()
     if (code != OK){
         fprintf(stderr, "%s\n", error_message(code));
     }
-    code = unlock_vault(stockageMPW);
+    code = unlock_vault(stockageMPW, &vault, key, salt);
     if (code != OK){
         fprintf(stderr, "%s\n", error_message(code));
     }
 }
 
 
-//Tests vault_create/vault_add_entry/vault_free
+//Tests create_vault/add_entry_vault/free_vault
 static void test_entries()
 {
     printf("Entrées en mémoire\n");
 
     Vault vault;
-    vault_create(&vault);
+    create_vault(&vault);
     printf("nb d'entrées à la création = 0 : %d\n", vault.entry_count == 0);
     printf("capacité à la création = 8 : %d\n", vault.current_capacity == BASIC_VAULT_CAPACITY);
 
     for (int i = 0; i < 20; i++) {
         Entry entry;
-        vault_add_entry(&vault, &entry);
+        add_entry_vault(&vault, &entry);
     }
     printf("nb d'entrées après 20 ajouts = 20 : %d\n", vault.entry_count == 20);
     printf("capacité après 20 ajouts = 32 : %d\n", vault.current_capacity == 32);
 
-    vault_free(&vault);
+    free_vault(&vault);
     printf("entry_count = %zu current capacity = %zu\n", vault.entry_count, vault.current_capacity);
 
-    vault_free(&vault);
+    free_vault(&vault);
     printf("free une deuxieme fois");
 
     Entry entry;
-    vault_add_entry(&vault, &entry);
+    add_entry_vault(&vault, &entry);
 
     printf("entry_count = %zu current_capacity = %zu\n",vault.entry_count, vault.current_capacity);
-    vault_free(&vault);
+    free_vault(&vault);
 
     unsigned char *buffer;
     size_t size;
-    vault_serialize(&vault, &buffer, &size);
+    serialize_vault(&vault, &buffer, &size);
     printf("taille (doit etre 8) = %zu\n", size);
     free(buffer);
 
@@ -112,9 +116,9 @@ static void test_entries()
         Entry entry;
         memset(&entry, 0, sizeof(entry));
         snprintf(entry.site, sizeof(entry.site), "site%d", i);
-        vault_add_entry(&vault, &entry);
+        add_entry_vault(&vault, &entry);
     }
-    vault_serialize(&vault, &buffer, &size);
+    serialize_vault(&vault, &buffer, &size);
     printf("taille (doit etre 1160) = %zu\n", size);
     size_t count;
     memcpy(&count, buffer, sizeof(size_t));
@@ -124,19 +128,19 @@ static void test_entries()
     free(buffer);
 
     Vault original;
-    vault_create(&original);
+    create_vault(&original);
 
     for (int i = 0; i < 3; i++) {
         Entry entry;
-        vault_add_entry(&original, &entry);
+        add_entry_vault(&original, &entry);
     }
 
     unsigned char *buffer_deserialize = NULL;
     size = 0;
-    vault_serialize(&original, &buffer_deserialize, &size);
+    serialize_vault(&original, &buffer_deserialize, &size);
 
     Vault restored;
-    error_code code = vault_deserialize(&restored, buffer_deserialize, size);
+    error_code code = deserialize_vault(&restored, buffer_deserialize, size);
     if (code != OK) {
         fprintf(stderr, "%s\n", error_message(code));
         return;
@@ -148,24 +152,24 @@ static void test_entries()
             }      
         }
         printf("aller retour fonctionne (doit etre 1): %d, nb d'entrées dans le restauré : %zu\n", same, restored.entry_count);
-        vault_free(&restored);
+        free_vault(&restored);
     }
 
     Vault broken;
-    code = vault_deserialize(&broken, buffer_deserialize, size - 1);
+    code = deserialize_vault(&broken, buffer_deserialize, size - 1);
     printf("buffer tronqué refusé (doit etre != OK) %i\n", code);
     if (code == OK){
-        vault_free(&broken);
+        free_vault(&broken);
     }
         
     sodium_memzero(buffer_deserialize, size);
     free(buffer_deserialize);
-    vault_free(&original);
+    free_vault(&original);
 }
 
 static void test_save()
 {
-    // Tests vault_save
+    // Tests save_vault
     error_code code;
     remove(VAULT_FILE);
     unsigned char salt[crypto_pwhash_SALTBYTES];
@@ -174,15 +178,15 @@ static void test_save()
     derivate_key("mdp", salt, key);
 
     Vault to_save;
-    vault_create(&to_save);
+    create_vault(&to_save);
     for (int i = 0; i < 2; i++) {
         Entry entry;
         memset(&entry, 0, sizeof(entry));
         snprintf(entry.site, sizeof(entry.site), "site%d", i);
-        vault_add_entry(&to_save, &entry);
+        add_entry_vault(&to_save, &entry);
     }
 
-    code = vault_save(&to_save, key, salt);
+    code = save_vault(&to_save, key, salt);
     printf("save (doit etre 0) = %d\n", code);
 
     FILE *f = fopen(VAULT_TMP_FILE, "r");
@@ -197,19 +201,28 @@ static void test_save()
     printf("reouverture (doit etre 0) = %d\n", code);
 
     Vault reloaded;
-    vault_deserialize(&reloaded, clear, clear_len);
+    deserialize_vault(&reloaded, clear, clear_len);
     printf("nb entrees apres reouverture (doit etre 2) = %zu\n", reloaded.entry_count);
     printf("premiere entree identique (doit etre 0) = %d\n",
             memcmp(&reloaded.entries[0], &to_save.entries[0], sizeof(Entry)));
 
     free(clear);
-    vault_free(&reloaded);
-    vault_free(&to_save);
+    free_vault(&reloaded);
+    free_vault(&to_save);
     remove(VAULT_FILE);
-}*/
+}
 
 
 int main(void)
 {
+    if (sodium_init() < 0) {
+        fprintf(stderr, "Erreur : impossible d'initialiser sodium\n");
+        return 1;
+    }
+    test_encrypt_decrypt();
+    test_save();
+    test_derivate_key();
+    test_entries();
+    test_vault_file();
     return 0;
 }
