@@ -17,6 +17,7 @@
 #define INDEX_START_NONCE 20
 #define HEADER_LEN 44 //magic + sel + nonce
 #define BASIC_VAULT_CAPACITY 8
+#define MAX_NUMBER_ENTRY_CAPACITY 8
 
 typedef struct{
     char site[MAX_LENGTH_ENTRY];
@@ -45,25 +46,33 @@ typedef enum{
     ERR_VAULT_NOT_FOUND, //le fichier coffre n'existe pas
     ERR_NOT_VAULT, //le fichier n'est pas un coffre
     ERR_READ_FILE, //impossible de lire dans le fichier
-    ERR_CORR //contenu corrompu
+    ERR_CORR, //contenu corrompu
+    ERR_INVALID_CHOICE //choix invalide
 } error_code;
 
+
+//ui.c
 error_code get_password(char *buffer_PW, size_t size_PW);
 error_code ask_master_password(char buffer_MPW[MAX_LENGTH_PW]);
 error_code unlock_vault(char buffer_MPW[MAX_LENGTH_PW], Vault *vault_to_unlock, unsigned char *out_key, unsigned char *out_salt);
 void print_entries(const Vault *vault);
 error_code ask_entry(Entry *entry);
+error_code ask_entry_number(size_t max_entries, size_t *out_index);
+void print_entry_password(Vault *vault, size_t index);
 const char *error_message(error_code code);
 
+//crypto.c
 error_code derivate_key(const char *password, const unsigned char *salt, unsigned char *key);
 error_code encrypt(const unsigned char *key, const unsigned char *clear, size_t size, unsigned char *cipher_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]);
 error_code decrypt(const unsigned char *key, const unsigned char *cipher, size_t size, unsigned char *clear_text, const unsigned char nonce[crypto_secretbox_NONCEBYTES]);
 
+//vault.c
 error_code exists_vault();
 error_code init_vault(char buffer_MPW[MAX_LENGTH_PW]);
 error_code open_vault(const char *password, unsigned char* key, unsigned char **clear_buffer, size_t *clear_buffer_len, unsigned char *salt_out);
 error_code save_vault(const Vault *vault, const unsigned char *key, const unsigned char *salt);
 
+//entry.c
 error_code create_vault(Vault *vault);
 void free_vault(Vault *vault);
 error_code add_entry_vault(Vault *vault, const Entry *entry);

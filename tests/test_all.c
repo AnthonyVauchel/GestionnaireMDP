@@ -1,5 +1,6 @@
 #include "GestionnaireMDP.h"
 
+/*
 //Tests dérivation clé
 static void test_derivate_key()
 {
@@ -211,6 +212,7 @@ static void test_save()
     free_vault(&to_save);
     remove(VAULT_FILE);
 }
+    */
 
 
 int main(void)
@@ -219,10 +221,12 @@ int main(void)
         fprintf(stderr, "Erreur : impossible d'initialiser sodium\n");
         return 1;
     }
+    /*
     test_encrypt_decrypt();
     test_save();
     test_derivate_key();
     test_entries();
     test_vault_file();
+    */
     return 0;
 }

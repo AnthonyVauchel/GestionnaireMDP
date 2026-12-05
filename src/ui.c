@@ -116,7 +116,7 @@ void print_entries(const Vault *vault){
     } else {
         //Pour chaque entrées, on écrit son contenu
         for (size_t i = 0; i < vault->entry_count; i++){
-            printf("\nSite : %s\nIdentifiant : %s\n", vault->entries[i].site, vault->entries[i].username);
+            printf("\nNuméro : %zu\nSite : %s\nIdentifiant : %s\n",i+1, vault->entries[i].site, vault->entries[i].username);
         }
     }
 }
@@ -162,6 +162,35 @@ error_code ask_entry(Entry *entry_to_complete){
     return OK;
 }
 
+error_code ask_entry_number(size_t max_entries, size_t *out_index){
+    char buffer[MAX_NUMBER_ENTRY_CAPACITY];
+    char *end;
+
+    printf("Veuillez entrer le numéro de l'entrée :\n");
+    if (fgets(buffer, sizeof(buffer), stdin) == NULL){
+        return ERR_READ_INTERRUPTED;
+    }
+    buffer[strcspn(buffer, "\n")] = '\0';
+
+    long chosen_number = strtol(buffer, &end, 10);
+    if (end == buffer){
+        return ERR_INVALID_CHOICE;
+    }
+    if (*end != '\0'){
+        return ERR_INVALID_CHOICE;
+    }
+    if (chosen_number < 1 || chosen_number > (long)max_entries){
+        return ERR_INVALID_CHOICE;
+    }
+    
+    *out_index = (size_t)(chosen_number - 1);
+    return OK;
+}
+
+void print_entry_password(Vault *vault, size_t index){
+    printf("\nNuméro : %zu\nSite : %s\nIdentifiant : %s\nMot de passe : %s\n",index+1, vault->entries[index].site, vault->entries[index].username, vault->entries[index].password);
+}
+
 const char *error_message(error_code code){
     switch (code){
         case OK:
@@ -194,6 +223,8 @@ const char *error_message(error_code code){
             return "Erreur : impossible de lire le fichier\n";
         case ERR_CORR:
             return "Erreur : contenu corrompu\n";
+        case ERR_INVALID_CHOICE:
+            return "Erreur : choix invalide";
     }
     return "Erreur inconnue\n";
 }

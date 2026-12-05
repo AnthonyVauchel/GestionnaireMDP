@@ -107,9 +107,36 @@ int main(int argc, char *argv[]){
 
         free_vault(&vault);
         sodium_memzero(key, crypto_secretbox_KEYBYTES);
+        
+    } else if (strcmp(argv[1], "get") == 0){
+
+        error_code code;
+        char buffer_MPW[MAX_LENGTH_PW];
+        Vault vault;
+        unsigned char key[crypto_secretbox_KEYBYTES];
+        unsigned char salt[crypto_pwhash_SALTBYTES];
+        size_t index;
+
+        //Déverrouillage du coffre 
+        code = unlock_vault(buffer_MPW, &vault, key, salt);
+        if (code != OK){
+            fprintf(stderr, "%s\n", error_message(code));
+            sodium_memzero(key, crypto_secretbox_KEYBYTES);
+            return 1;
+        }
+
+        code = ask_entry_number(vault.entry_count, &index);
+        if (code != OK){
+            fprintf(stderr, "%s\n", error_message(code));
+            return 1;
+        }
+        print_entry_password(&vault, index);
+
+        free(&vault);
+        sodium_memzero(key, crypto_secretbox_KEYBYTES);
 
     } else {
-        fprintf(stderr, "Action inconnue. Action possible :\n init\n open\n");
+        fprintf(stderr, "Action inconnue. Action possible :\n init\n open\n get\n");
         return 1;
     }
 
