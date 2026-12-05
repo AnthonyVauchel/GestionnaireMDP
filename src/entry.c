@@ -105,3 +105,14 @@ error_code deserialize_vault(Vault *vault, const unsigned char *buffer, size_t b
 
     return OK;
 }
+
+error_code remove_entry(Vault *vault, size_t index){
+    if (index >= vault->entry_count){
+        return ERR_INVALID_CHOICE;
+    }
+
+    memmove(&vault->entries[index], &vault->entries[index+1], (vault->entry_count - index - 1) * sizeof(Entry));
+    vault->entry_count--;
+    sodium_memzero(&vault->entries[vault->entry_count], sizeof(Entry));
+    return OK;
+}

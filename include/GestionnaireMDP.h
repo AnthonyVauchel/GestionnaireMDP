@@ -78,3 +78,4 @@ void free_vault(Vault *vault);
 error_code add_entry_vault(Vault *vault, const Entry *entry);
 error_code serialize_vault(const Vault *vault, unsigned char **out_buffer, size_t *out_size);
 error_code deserialize_vault(Vault *vault, const unsigned char *buffer, size_t len_buffer);
+error_code remove_entry(Vault *vault, size_t index);
