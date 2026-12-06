@@ -24,7 +24,7 @@
 typedef struct{
     char site[MAX_LENGTH_ENTRY];
     char username[MAX_LENGTH_ENTRY];
-    char password[MAX_LENGTH_ENTRY];
+    char password[MAX_LENGTH_PW];
 } Entry;
 
 typedef struct{
@@ -61,6 +61,7 @@ void print_entries(const Vault *vault);
 error_code ask_entry(Entry *entry);
 error_code ask_entry_number(size_t max_entries, size_t *out_index);
 void print_entry_password(Vault *vault, size_t index);
+error_code edit_entry(Vault *vault, size_t index);
 const char *error_message(error_code code);
 
 //crypto.c

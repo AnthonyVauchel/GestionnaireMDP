@@ -211,6 +211,59 @@ void print_entry_password(Vault *vault, size_t index){
     printf("\nNuméro : %zu\nSite : %s\nIdentifiant : %s\nMot de passe : %s\n",index+1, vault->entries[index].site, vault->entries[index].username, vault->entries[index].password);
 }
 
+error_code edit_entry(Vault *vault, size_t index){
+    error_code code;
+    char buffer[MAX_LENGTH_ENTRY];
+    char buffer_PW[MAX_LENGTH_PW];
+    char choice = '\0';
+
+    printf("Pour ne pas modifier, n'entrez rien\n");
+
+    //Modification du site
+    printf("Site : [%s]\nModifier : ", vault->entries[index].site);
+    if (fgets(buffer, sizeof(buffer), stdin) == NULL){
+        return ERR_READ_INTERRUPTED;
+    }
+    buffer[strcspn(buffer, "\n")] = '\0';
+    if (buffer[0] != '\0'){
+        memcpy(vault->entries[index].site, buffer, sizeof(buffer));
+    }
+
+    //Modification de l'identifiant
+    printf("Identifiant : [%s]\nModifier : ", vault->entries[index].username);
+    if (fgets(buffer, sizeof(buffer), stdin) == NULL){
+        return ERR_READ_INTERRUPTED;
+    }
+    buffer[strcspn(buffer, "\n")] = '\0';
+    if (buffer[0] != '\0'){
+        memcpy(vault->entries[index].username, buffer, sizeof(buffer));
+    }
+
+    printf("Voulez vous modifier le mot de passe ? (g = générer, s = saisir, rien = ne pas changer)\n");
+    if (fgets(buffer, sizeof(buffer), stdin) == NULL){
+        return ERR_READ_INTERRUPTED;
+    }
+    buffer[strcspn(buffer, "\n")] = '\0';
+    choice = buffer[0];
+    if (choice != '\0' && choice != 's' && choice != 'g'){
+        return ERR_INVALID_CHOICE;
+    } else if (choice == 's'){
+        printf("Veuillez entrer votre nouveau mot de passe :\n");
+        code = get_password(buffer_PW, MAX_LENGTH_PW);
+        if (code != OK){
+            sodium_memzero(buffer_PW, MAX_LENGTH_PW);
+            return code;
+        }
+        memcpy(vault->entries[index].password, buffer_PW, MAX_LENGTH_PW);
+    } else if (choice == 'g'){
+        generate_password(buffer_PW);
+        memcpy(vault->entries[index].password, buffer_PW, MAX_LENGTH_PW);
+    }
+
+    sodium_memzero(buffer_PW, MAX_LENGTH_PW);
+    return OK;
+}
+
 const char *error_message(error_code code){
     switch (code){
         case OK:
