@@ -11,8 +11,10 @@ int main(int argc, char *argv[]){
         return 1;
     }
 
+    int returnValue = 0;
     error_code code;
-    Vault vault;
+    Vault vault = {0};
+    Entry toAdd;
     size_t index;
     char buffer_MPW[MAX_LENGTH_PW];
     unsigned char key[crypto_secretbox_KEYBYTES];
@@ -24,24 +26,25 @@ int main(int argc, char *argv[]){
         //Vérification de l'existence du coffre
         code = exists_vault();
         if (code != OK){
-            sodium_memzero(buffer_MPW, MAX_LENGTH_PW);
             fprintf(stderr, "%s\n", error_message(code));
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
 
         //Création du mdp
         code = ask_master_password(buffer_MPW);
         if (code != OK){
-            sodium_memzero(buffer_MPW, MAX_LENGTH_PW);
             fprintf(stderr, "%s\n", error_message(code));
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
         
         //Initialisation du coffre
         code = init_vault(buffer_MPW);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
     
     //-----OUVERTURE-----
@@ -51,13 +54,11 @@ int main(int argc, char *argv[]){
         code = unlock_vault(buffer_MPW, &vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
         //Écriture des entrées
         print_entries(&vault);
-
-        free_vault(&vault);
-        sodium_memzero(key, crypto_secretbox_KEYBYTES);
 
     //-----AJOUT-----
     } else if (strcmp(argv[1], "add") == 0) {
@@ -66,29 +67,24 @@ int main(int argc, char *argv[]){
         code = unlock_vault(buffer_MPW, &vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
 
         //Demande les données à mettre dans la nouvelle entrée
-        Entry toAdd;
         code = ask_entry(&toAdd);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            free_vault(&vault);
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            sodium_memzero(&toAdd, sizeof(Entry));
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
 
         //Ajoute la nouvelle entrée dans le coffre 
         code = add_entry_vault(&vault, &toAdd);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            free_vault(&vault);
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            sodium_memzero(&toAdd, sizeof(Entry));
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
         sodium_memzero(&toAdd, sizeof(Entry));
 
@@ -96,39 +92,41 @@ int main(int argc, char *argv[]){
         code = save_vault(&vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            free_vault(&vault);
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
 
-        free_vault(&vault);
-        sodium_memzero(key, crypto_secretbox_KEYBYTES);
+        printf("Entrée ajoutée\n");
 
-    //-----RÉCUPÉRACTION DES MDP-----
+    //-----RÉCUPÉRATION DES MDP-----
     } else if (strcmp(argv[1], "get") == 0){
 
         //Déverrouillage du coffre 
         code = unlock_vault(buffer_MPW, &vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            free_vault(&vault);
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            return 1;
+            returnValue = 1;
+            goto cleanup;
+        }
+
+        //Message si coffre vide
+        if (vault.entry_count == 0){
+            printf("Coffre vide\n");
+            goto cleanup;
         }
 
         print_entries(&vault);
 
+        //Récupération de l'index de l'entrée voulue
         code = ask_entry_number(vault.entry_count, &index);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            free_vault(&vault);
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
-        print_entry_password(&vault, index);
 
-        free_vault(&vault);
-        sodium_memzero(key, crypto_secretbox_KEYBYTES);
+        //Affichage de l'entrée + mdp
+        print_entry_password(&vault, index);
 
     //-----SUPPRESSION-----
     } else if (strcmp(argv[1], "delete") == 0){
@@ -137,117 +135,137 @@ int main(int argc, char *argv[]){
         code = unlock_vault(buffer_MPW, &vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            return 1;
+            returnValue = 1;
+            goto cleanup;
+        }
+
+        //Message si coffre vide
+        if (vault.entry_count == 0){
+            printf("Coffre vide\n");
+            goto cleanup;
         }
 
         print_entries(&vault);
 
+        //Récupération de l'index de l'entrée voulue
         code = ask_entry_number(vault.entry_count, &index);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
+
+        //Suppression de l'entrée
         code = remove_entry(&vault, index);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
 
+        //Sauvegarde
         code = save_vault(&vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
+
         printf("Entrée supprimée\n");
 
-        free_vault(&vault);
-        sodium_memzero(key, crypto_secretbox_KEYBYTES);
-
     //-----MODIFICATION MASTER MDP-----
-    } else if (strcmp(argv[1], "psswd") == 0){
+    } else if (strcmp(argv[1], "passwd") == 0){
 
+        //Déverrouillage du coffre 
         code = unlock_vault(buffer_MPW, &vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
 
+        //Demande du nouveau mdp
         code = ask_master_password(buffer_MPW);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            free_vault(&vault);
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
 
+        //Création d'un nouveau sel et dérivation de la nouvelle clé
         randombytes_buf(salt, sizeof(salt));
         code = derivate_key(buffer_MPW, salt, key);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            free_vault(&vault);
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            sodium_memzero(buffer_MPW, MAX_LENGTH_PW);
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
         sodium_memzero(buffer_MPW, MAX_LENGTH_PW);
 
+        //Sauvegarde du nouveau mdp
         code = save_vault(&vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            free_vault(&vault);
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
 
         printf("Mot de passe maître modifié\n");
-        free_vault(&vault);
-        sodium_memzero(key, crypto_secretbox_KEYBYTES);
 
     //-----MODIFICATION ENTRÉE-----
     } else if (strcmp(argv[1], "edit") == 0){
 
+        //Déverrouillage du coffre 
         code = unlock_vault(buffer_MPW, &vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            return 1;
+            returnValue = 1;
+            goto cleanup;
+        }
+
+        //Message si coffre vide
+        if (vault.entry_count == 0){
+            printf("Coffre vide\n");
+            goto cleanup;
         }
 
         print_entries(&vault);
 
+        //Récupération de l'index de l'entrée voulue
         code = ask_entry_number(vault.entry_count, &index);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            free_vault(&vault);
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
 
+        //Modification de l'entrée
         code = edit_entry(&vault, index);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            free_vault(&vault);
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
+
+        //Sauvegarde du coffre
         code = save_vault(&vault, key, salt);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
-            free_vault(&vault);
-            sodium_memzero(key, crypto_secretbox_KEYBYTES);
-            return 1;
+            returnValue = 1;
+            goto cleanup;
         }
+        
         printf("Entrée modifiée\n");
 
-        sodium_memzero(key, crypto_secretbox_KEYBYTES);
-        free_vault(&vault);
-        
     } else {
-        fprintf(stderr, "Action inconnue. Action possible :\n init\n open\n get\n delete\n psswd\n edit\n");
-        return 1;
+        fprintf(stderr, "Action inconnue. Action possible :\n init\n open\n add\n get\n delete\n passwd\n edit\n");
+        returnValue = 1;
     }
 
-    return 0;
+    cleanup:
+        free_vault(&vault);
+        sodium_memzero(key, sizeof(key));
+        sodium_memzero(buffer_MPW, sizeof(buffer_MPW));
+        sodium_memzero(&toAdd, sizeof(Entry));
+        return returnValue;
 }
