@@ -125,6 +125,8 @@ int main(int argc, char *argv[]){
             return 1;
         }
 
+        print_entries(&vault);
+
         code = ask_entry_number(vault.entry_count, &index);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
@@ -152,6 +154,8 @@ int main(int argc, char *argv[]){
             return 1;
         }
 
+        print_entries(&vault);
+        
         code = ask_entry_number(vault.entry_count, &index);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));

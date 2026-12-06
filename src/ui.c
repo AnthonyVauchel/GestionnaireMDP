@@ -125,6 +125,8 @@ error_code ask_entry(Entry *entry_to_complete){
     error_code code;
     memset(entry_to_complete, 0, sizeof(Entry));
     char buffer[MAX_LENGTH_ENTRY];
+    char buffer_PW[MAX_LENGTH_PW];
+    char choice = 'n';
 
     //On demande le nom du site et on le stock dans l'entrée
     printf("\nVeuillez entrer le nom du site :\n");
@@ -148,17 +150,35 @@ error_code ask_entry(Entry *entry_to_complete){
     }
     strcpy(entry_to_complete->username, buffer);
 
-    //Idem avec le mdp
-    printf("\nVeuillez entrer votre mot de passe :\n");
-    code = get_password(buffer, MAX_LENGTH_ENTRY);
-    if (code != OK){
-        sodium_memzero(buffer, MAX_LENGTH_ENTRY);
-        sodium_memzero(entry_to_complete, sizeof(Entry));
-        return code;
+    //On demande si l'utilisateur veut un mdp aléatoire
+    printf("Générer un mot de passe ? (o/n)\n");
+    if (fgets(buffer, sizeof(buffer), stdin) == NULL){
+        return ERR_READ_INTERRUPTED;
     }
-    strcpy(entry_to_complete->password, buffer);
+    buffer[strcspn(buffer, "\n")] = '\0';
+    choice = (buffer[0]);
+    if (choice != 'n' && choice != 'o'){
+        return ERR_INVALID_CHOICE;
+    }
+
+    if (choice == 'o'){
+        generate_password(buffer_PW);
+        strcpy(entry_to_complete->password, buffer_PW);
+        printf("Mot de passe généré !\n");
+    } else {
+        //Sinon on demande le mdp et on le stock dans l'entrée
+        printf("\nVeuillez entrer votre mot de passe :\n");
+        code = get_password(buffer_PW, MAX_LENGTH_PW);
+        if (code != OK){
+            sodium_memzero(buffer_PW, MAX_LENGTH_PW);
+            sodium_memzero(entry_to_complete, sizeof(Entry));
+            return code;
+        }
+        strcpy(entry_to_complete->password, buffer);
+    }
 
     sodium_memzero(buffer, MAX_LENGTH_ENTRY);
+    sodium_memzero(buffer_PW, MAX_LENGTH_PW);
     return OK;
 }
 

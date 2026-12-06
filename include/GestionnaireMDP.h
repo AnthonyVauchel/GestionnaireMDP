@@ -7,6 +7,7 @@
 
 #define MAX_LENGTH_ENTRY 128
 #define MAX_LENGTH_PW 256
+#define LENGTH_RANDOM_PW 10
 #define MIN_LENGTH_PW 3
 #define VAULT_FILE "coffre.gmdp"
 #define VAULT_TMP_FILE VAULT_FILE ".tmp"
@@ -18,6 +19,7 @@
 #define HEADER_LEN 44 //magic + sel + nonce
 #define BASIC_VAULT_CAPACITY 8
 #define MAX_NUMBER_ENTRY_CAPACITY 8
+#define ALPHABET_SIZE (sizeof(alphabet) - 1)
 
 typedef struct{
     char site[MAX_LENGTH_ENTRY];
@@ -65,6 +67,7 @@ const char *error_message(error_code code);
 error_code derivate_key(const char *password, const unsigned char *salt, unsigned char *key);
 error_code encrypt(const unsigned char *key, const unsigned char *clear, size_t size, unsigned char *cipher_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]);
 error_code decrypt(const unsigned char *key, const unsigned char *cipher, size_t size, unsigned char *clear_text, const unsigned char nonce[crypto_secretbox_NONCEBYTES]);
+void generate_password(char out_PW[MAX_LENGTH_PW]);
 
 //vault.c
 error_code exists_vault();

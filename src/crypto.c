@@ -25,3 +25,12 @@ error_code decrypt(const unsigned char *key, const unsigned char *cipher, size_t
     }
     return OK;
 }
+
+void generate_password(char out_PW[MAX_LENGTH_PW]){
+    const char alphabet[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_=+[]{};:,.<>?/~";
+
+    for (int i = 0; i < LENGTH_RANDOM_PW; i++){
+        out_PW[i] = alphabet[randombytes_uniform(ALPHABET_SIZE)];
+    }
+    out_PW[LENGTH_RANDOM_PW] = '\0';
+}
