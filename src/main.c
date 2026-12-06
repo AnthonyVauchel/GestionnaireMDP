@@ -155,7 +155,7 @@ int main(int argc, char *argv[]){
         }
 
         print_entries(&vault);
-        
+
         code = ask_entry_number(vault.entry_count, &index);
         if (code != OK){
             fprintf(stderr, "%s\n", error_message(code));
@@ -177,8 +177,52 @@ int main(int argc, char *argv[]){
         free_vault(&vault);
         sodium_memzero(key, crypto_secretbox_KEYBYTES);
 
-    } else {
-        fprintf(stderr, "Action inconnue. Action possible :\n init\n open\n get\n delete\n");
+    } else if (strcmp(argv[1], "psswd") == 0){
+        error_code code;
+        char buffer_MPW[MAX_LENGTH_PW];
+        Vault vault;
+        unsigned char key[crypto_secretbox_KEYBYTES];
+        unsigned char salt[crypto_pwhash_SALTBYTES];
+
+        code = unlock_vault(buffer_MPW, &vault, key, salt);
+        if (code != OK){
+            fprintf(stderr, "%s\n", error_message(code));
+            sodium_memzero(key, crypto_secretbox_KEYBYTES);
+            return 1;
+        }
+
+        code = ask_master_password(buffer_MPW);
+        if (code != OK){
+            fprintf(stderr, "%s\n", error_message(code));
+            free_vault(&vault);
+            sodium_memzero(key, crypto_secretbox_KEYBYTES);
+            return 1;
+        }
+
+        randombytes_buf(salt, sizeof(salt));
+        code = derivate_key(buffer_MPW, salt, key);
+        if (code != OK){
+            fprintf(stderr, "%s\n", error_message(code));
+            free_vault(&vault);
+            sodium_memzero(key, crypto_secretbox_KEYBYTES);
+            sodium_memzero(buffer_MPW, MAX_LENGTH_PW);
+            return 1;
+        }
+        sodium_memzero(buffer_MPW, MAX_LENGTH_PW);
+
+        code = save_vault(&vault, key, salt);
+        if (code != OK){
+            fprintf(stderr, "%s\n", error_message(code));
+            free_vault(&vault);
+            sodium_memzero(key, crypto_secretbox_KEYBYTES);
+            return 1;
+        }
+
+        printf("Mot de passe maître modifié\n");
+        free_vault(&vault);
+        sodium_memzero(key, crypto_secretbox_KEYBYTES);
+    } else{
+        fprintf(stderr, "Action inconnue. Action possible :\n init\n open\n get\n delete\n psswd\n");
         return 1;
     }
 
