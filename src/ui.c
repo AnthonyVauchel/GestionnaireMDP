@@ -174,7 +174,7 @@ error_code ask_entry(Entry *entry_to_complete){
             sodium_memzero(entry_to_complete, sizeof(Entry));
             return code;
         }
-        strcpy(entry_to_complete->password, buffer);
+        strcpy(entry_to_complete->password, buffer_PW);
     }
 
     sodium_memzero(buffer, MAX_LENGTH_ENTRY);
@@ -186,13 +186,17 @@ error_code ask_entry_number(size_t max_entries, size_t *out_index){
     char buffer[MAX_NUMBER_ENTRY_CAPACITY];
     char *end;
 
+    //Demande du nombre
     printf("Veuillez entrer le numéro de l'entrée :\n");
     if (fgets(buffer, sizeof(buffer), stdin) == NULL){
         return ERR_READ_INTERRUPTED;
     }
     buffer[strcspn(buffer, "\n")] = '\0';
 
+    //Conversion de str à long
     long chosen_number = strtol(buffer, &end, 10);
+
+    //Vérifications sur l'input
     if (end == buffer){
         return ERR_INVALID_CHOICE;
     }
@@ -239,6 +243,7 @@ error_code edit_entry(Vault *vault, size_t index){
         memcpy(vault->entries[index].username, buffer, sizeof(buffer));
     }
 
+    //Modification du mot de passe
     printf("Voulez vous modifier le mot de passe ? (g = générer, s = saisir, rien = ne pas changer)\n");
     if (fgets(buffer, sizeof(buffer), stdin) == NULL){
         return ERR_READ_INTERRUPTED;

@@ -111,8 +111,11 @@ error_code remove_entry(Vault *vault, size_t index){
         return ERR_INVALID_CHOICE;
     }
 
+    //On copie la partie droite après l'élément à retirer vers la gauche
     memmove(&vault->entries[index], &vault->entries[index+1], (vault->entry_count - index - 1) * sizeof(Entry));
     vault->entry_count--;
+
+    //On supprime l'élément en doublon à la fin
     sodium_memzero(&vault->entries[vault->entry_count], sizeof(Entry));
     return OK;
 }
