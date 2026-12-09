@@ -43,6 +43,7 @@ static void on_unlock(GtkWidget *button, gpointer user_data){
         return;
     }
 
+    //Affichage des entrées
     char buffer[MAX_LENGTH_ENTRY*2 + sizeof("Site : \nIdentifiant : \n")];
     if (data->vault.entry_count == 0){
         GtkWidget *label_empty_vault = gtk_label_new("Coffre vide");
@@ -51,10 +52,64 @@ static void on_unlock(GtkWidget *button, gpointer user_data){
         for (size_t i = 0; i < data->vault.entry_count; i++){
             snprintf(buffer, sizeof(buffer), "Site : %s\nIdentifiant : %s\n", data->vault.entries[i].site, data->vault.entries[i].username);
             GtkWidget *label_current_entry = gtk_label_new(buffer);
+            gtk_label_set_xalign(GTK_LABEL(label_current_entry), 0);
             gtk_list_box_append(GTK_LIST_BOX(data->list), label_current_entry);
         }
     }
     gtk_stack_set_visible_child_name(GTK_STACK(data->stack), "main");
+}
+
+GtkWidget *build_unlock_page(AppState *state){
+    GtkWidget *box_master_password = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+
+    //Création des widgets
+    GtkWidget *label_MDPM = gtk_label_new("Mot de passe maître");
+    GtkWidget *entry_password = gtk_password_entry_new();
+    GtkWidget *button_open = gtk_button_new_with_label("Ouvrir");
+    GtkWidget *label_errors = gtk_label_new("");
+
+    //Rangement des widgets dans state
+    state->password = entry_password;
+    state->error = label_errors;
+
+    //Création des actions
+    g_signal_connect(button_open, "clicked", G_CALLBACK(on_unlock), state);
+    g_signal_connect(entry_password, "activate", G_CALLBACK(on_unlock), state);
+
+    //Ajout des widgets dans la box
+    gtk_box_append(GTK_BOX(box_master_password), label_MDPM);
+    gtk_box_append(GTK_BOX(box_master_password), entry_password);
+    gtk_box_append(GTK_BOX(box_master_password), button_open);
+    gtk_box_append(GTK_BOX(box_master_password), label_errors);
+
+    //Marges
+    gtk_widget_set_margin_top(box_master_password, 20);
+    gtk_widget_set_margin_bottom(box_master_password, 20);
+    gtk_widget_set_margin_start(box_master_password, 20);
+    gtk_widget_set_margin_end(box_master_password, 20);
+
+    return box_master_password;
+}
+
+GtkWidget *build_main_page(AppState *state){
+    //Création de la box
+    GtkWidget *box_main = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+    
+    //Création du conteneur des entrées
+    GtkWidget *defilable_entries = gtk_scrolled_window_new();
+    gtk_widget_set_vexpand(defilable_entries, TRUE);
+
+    //Création de la box
+    GtkWidget *list_entries = gtk_list_box_new();
+    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(defilable_entries), list_entries);
+
+    //Rangement des widgets dans state
+    state->list = list_entries;
+   
+    //Ajout de la box dans le conteneur des entrées
+    gtk_box_append(GTK_BOX(box_main), defilable_entries);
+
+    return box_main;
 }
 
 static void on_activate(GtkApplication *app, gpointer user_data){
@@ -63,55 +118,16 @@ static void on_activate(GtkApplication *app, gpointer user_data){
     gtk_window_set_title(GTK_WINDOW(window), "GMDP");
     gtk_window_set_default_size(GTK_WINDOW(window), 400, 300);
 
-    //Création de la pile d'écrans
     GtkWidget *stack = gtk_stack_new();
     gtk_window_set_child(GTK_WINDOW(window), stack);
     state->stack = stack; //SAUVEGARDE DU STACk
 
-    GtkWidget *defilable_entries = gtk_scrolled_window_new();
-    gtk_widget_set_vexpand(defilable_entries, TRUE);
-
-    //Création des boxs et initialisation sur le stack
-    GtkWidget *box_master_password = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+    GtkWidget *box_master_password = build_unlock_page(state);
     gtk_stack_add_named(GTK_STACK(stack), box_master_password, "unlock");
 
-    GtkWidget *box_main = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+    GtkWidget *box_main = build_main_page(state);
     gtk_stack_add_named(GTK_STACK(stack), box_main, "main");
 
-    GtkWidget *list_entries = gtk_list_box_new();
-    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(defilable_entries), list_entries);
-    state->list = list_entries;
-
-    //Création des widgets
-    GtkWidget *label_MDPM = gtk_label_new("Mot de passe maître");
-    GtkWidget *entry_password = gtk_password_entry_new();
-    GtkWidget *button_open = gtk_button_new_with_label("Ouvrir");
-    GtkWidget *label_errors = gtk_label_new("");
-
-    
-
-    //Création des actions
-    g_signal_connect(button_open, "clicked", G_CALLBACK(on_unlock), state);
-    g_signal_connect(entry_password, "activate", G_CALLBACK(on_unlock), state);
-
-    //Ajout des données à renvoyer
-    state->password = entry_password;
-    state->error = label_errors;
-
-    //Ajout des widgets dans la box
-    gtk_box_append(GTK_BOX(box_master_password), label_MDPM);
-    gtk_box_append(GTK_BOX(box_master_password), entry_password);
-    gtk_box_append(GTK_BOX(box_master_password), button_open);
-    gtk_box_append(GTK_BOX(box_master_password), label_errors);
-
-    gtk_box_append(GTK_BOX(box_main), defilable_entries);
-
-    //Marges
-    gtk_widget_set_margin_top(box_master_password, 20);
-    gtk_widget_set_margin_bottom(box_master_password, 20);
-    gtk_widget_set_margin_start(box_master_password, 20);
-    gtk_widget_set_margin_end(box_master_password, 20);
-    
     gtk_window_present(GTK_WINDOW(window));
 }
 
