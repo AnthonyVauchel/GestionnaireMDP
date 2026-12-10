@@ -11,6 +11,26 @@ typedef struct{
     unsigned char salt[crypto_pwhash_SALTBYTES];
 } AppState;
 
+static void on_show_password(GtkWidget *button, gpointer user_data){
+    AppState *state = user_data;
+    char buffer[MAX_LENGTH_PW + sizeof("Mot de passe : ")];
+    size_t ind = GPOINTER_TO_SIZE(g_object_get_data(G_OBJECT(button), "index"));
+    GtkWidget *label_password = g_object_get_data(G_OBJECT(button), "label_password");
+
+    if (ind >= state->vault.entry_count){
+        return;
+    }
+
+    if (gtk_label_get_text(GTK_LABEL(label_password))[0] == '\0'){
+        snprintf(buffer, sizeof(buffer), "Mot de passe : %s", state->vault.entries[ind].password);
+        gtk_label_set_text(GTK_LABEL(label_password), buffer);
+        gtk_button_set_label(GTK_BUTTON(button), "Masquer");
+    } else {
+        gtk_label_set_text(GTK_LABEL(label_password), "");
+        gtk_button_set_label(GTK_BUTTON(button), "Afficher");
+    }
+}
+
 void fill_entries_list(AppState *state){
     char buffer[MAX_LENGTH_ENTRY*2 + sizeof("Site : \nIdentifiant : \n")];
     if (state->vault.entry_count == 0){
@@ -18,14 +38,39 @@ void fill_entries_list(AppState *state){
         gtk_list_box_append(GTK_LIST_BOX(state->list), label_empty_vault);
     } else {
         for (size_t i = 0; i < state->vault.entry_count; i++){
-            snprintf(buffer, sizeof(buffer), "Site : %s\nIdentifiant : %s\n", state->vault.entries[i].site, state->vault.entries[i].username);
-            GtkWidget *label_current_entry = gtk_label_new(buffer);
-            gtk_label_set_xalign(GTK_LABEL(label_current_entry), 0);
-            gtk_list_box_append(GTK_LIST_BOX(state->list), label_current_entry);
+            GtkWidget *box_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+            GtkWidget *box_text = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+
+
+            snprintf(buffer, sizeof(buffer), "Site : %s", state->vault.entries[i].site);
+            GtkWidget *label_site = gtk_label_new(buffer);
+            snprintf(buffer, sizeof(buffer), "Identifiant : %s", state->vault.entries[i].username);
+            GtkWidget *label_username = gtk_label_new(buffer);
+            GtkWidget *label_password = gtk_label_new("");
+
+            gtk_box_append(GTK_BOX(box_text), label_site);
+            gtk_box_append(GTK_BOX(box_text), label_username);
+            gtk_box_append(GTK_BOX(box_text), label_password);
+
+            GtkWidget *button_show = gtk_button_new_with_label("Afficher");
+            gtk_widget_set_valign(button_show, GTK_ALIGN_CENTER);
+
+            g_object_set_data(G_OBJECT(button_show), "index", GSIZE_TO_POINTER(i));
+            g_object_set_data(G_OBJECT(button_show), "label_password", label_password);
+
+            g_signal_connect(button_show, "clicked", G_CALLBACK(on_show_password), state);
+            gtk_box_append(GTK_BOX(box_row), box_text);
+            gtk_box_append(GTK_BOX(box_row), button_show);
+
+            gtk_list_box_append(GTK_LIST_BOX(state->list), box_row);
+
+            gtk_widget_set_hexpand(box_text, TRUE);
+            gtk_label_set_xalign(GTK_LABEL(label_site), 0);
+            gtk_label_set_xalign(GTK_LABEL(label_username), 0);
+            gtk_label_set_xalign(GTK_LABEL(label_password), 0);
         }
     }
 }
-
 
 static void on_unlock(GtkWidget *button, gpointer user_data){
     (void)button;
