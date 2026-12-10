@@ -11,6 +11,22 @@ typedef struct{
     unsigned char salt[crypto_pwhash_SALTBYTES];
 } AppState;
 
+void fill_entries_list(AppState *state){
+    char buffer[MAX_LENGTH_ENTRY*2 + sizeof("Site : \nIdentifiant : \n")];
+    if (state->vault.entry_count == 0){
+        GtkWidget *label_empty_vault = gtk_label_new("Coffre vide");
+        gtk_list_box_append(GTK_LIST_BOX(state->list), label_empty_vault);
+    } else {
+        for (size_t i = 0; i < state->vault.entry_count; i++){
+            snprintf(buffer, sizeof(buffer), "Site : %s\nIdentifiant : %s\n", state->vault.entries[i].site, state->vault.entries[i].username);
+            GtkWidget *label_current_entry = gtk_label_new(buffer);
+            gtk_label_set_xalign(GTK_LABEL(label_current_entry), 0);
+            gtk_list_box_append(GTK_LIST_BOX(state->list), label_current_entry);
+        }
+    }
+}
+
+
 static void on_unlock(GtkWidget *button, gpointer user_data){
     (void)button;
     AppState *data = user_data;
@@ -44,22 +60,12 @@ static void on_unlock(GtkWidget *button, gpointer user_data){
     }
 
     //Affichage des entrées
-    char buffer[MAX_LENGTH_ENTRY*2 + sizeof("Site : \nIdentifiant : \n")];
-    if (data->vault.entry_count == 0){
-        GtkWidget *label_empty_vault = gtk_label_new("Coffre vide");
-        gtk_list_box_append(GTK_LIST_BOX(data->list), label_empty_vault);
-    } else {
-        for (size_t i = 0; i < data->vault.entry_count; i++){
-            snprintf(buffer, sizeof(buffer), "Site : %s\nIdentifiant : %s\n", data->vault.entries[i].site, data->vault.entries[i].username);
-            GtkWidget *label_current_entry = gtk_label_new(buffer);
-            gtk_label_set_xalign(GTK_LABEL(label_current_entry), 0);
-            gtk_list_box_append(GTK_LIST_BOX(data->list), label_current_entry);
-        }
-    }
+    fill_entries_list(data);
+    
     gtk_stack_set_visible_child_name(GTK_STACK(data->stack), "main");
 }
 
-GtkWidget *build_unlock_page(AppState *state){
+static GtkWidget *build_unlock_page(AppState *state){
     GtkWidget *box_master_password = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
 
     //Création des widgets
@@ -91,7 +97,7 @@ GtkWidget *build_unlock_page(AppState *state){
     return box_master_password;
 }
 
-GtkWidget *build_main_page(AppState *state){
+static GtkWidget *build_main_page(AppState *state){
     //Création de la box
     GtkWidget *box_main = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     
@@ -99,15 +105,21 @@ GtkWidget *build_main_page(AppState *state){
     GtkWidget *defilable_entries = gtk_scrolled_window_new();
     gtk_widget_set_vexpand(defilable_entries, TRUE);
 
-    //Création de la box
+    //Création de la list
     GtkWidget *list_entries = gtk_list_box_new();
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(defilable_entries), list_entries);
 
     //Rangement des widgets dans state
     state->list = list_entries;
    
-    //Ajout de la box dans le conteneur des entrées
+    //Ajout de la zone défilable dans la box
     gtk_box_append(GTK_BOX(box_main), defilable_entries);
+
+    //Marges
+    gtk_widget_set_margin_top(box_main, 20);
+    gtk_widget_set_margin_bottom(box_main, 20);
+    gtk_widget_set_margin_start(box_main, 20);
+    gtk_widget_set_margin_end(box_main, 20);
 
     return box_main;
 }
