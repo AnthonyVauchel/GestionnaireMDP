@@ -11,6 +11,8 @@ typedef struct{
     unsigned char salt[crypto_pwhash_SALTBYTES];
 } AppState;
 
+static void fill_entries_list(AppState *state);
+
 static void on_show_password(GtkWidget *button, gpointer user_data){
     AppState *state = user_data;
     char buffer[MAX_LENGTH_PW + sizeof("Mot de passe : ")];
@@ -31,7 +33,25 @@ static void on_show_password(GtkWidget *button, gpointer user_data){
     }
 }
 
-void fill_entries_list(AppState *state){
+static void on_delete_entry(GtkWidget *button, gpointer user_data){
+    error_code code;
+    AppState *state = user_data;
+    size_t ind = GPOINTER_TO_SIZE(g_object_get_data(G_OBJECT(button), "index"));
+    code = remove_entry(&state->vault, ind);
+    if (code != OK){
+        g_printerr("%s\n", error_message(code));
+        return;
+    }
+    code = save_vault(&state->vault, state->key, state->salt);
+    if (code != OK){
+        g_printerr("%s\n", error_message(code));
+        return;
+    }
+    fill_entries_list(state);
+}
+
+static void fill_entries_list(AppState *state){
+    gtk_list_box_remove_all(GTK_LIST_BOX(state->list));
     char buffer[MAX_LENGTH_ENTRY*2 + sizeof("Site : \nIdentifiant : \n")];
     if (state->vault.entry_count == 0){
         GtkWidget *label_empty_vault = gtk_label_new("Coffre vide");
@@ -53,14 +73,20 @@ void fill_entries_list(AppState *state){
             gtk_box_append(GTK_BOX(box_text), label_password);
 
             GtkWidget *button_show = gtk_button_new_with_label("Afficher");
+            GtkWidget *button_delete = gtk_button_new_with_label("Supprimer");
             gtk_widget_set_valign(button_show, GTK_ALIGN_CENTER);
+            gtk_widget_set_valign(button_delete, GTK_ALIGN_CENTER);
 
             g_object_set_data(G_OBJECT(button_show), "index", GSIZE_TO_POINTER(i));
             g_object_set_data(G_OBJECT(button_show), "label_password", label_password);
+            g_object_set_data(G_OBJECT(button_delete), "index", GSIZE_TO_POINTER(i));
 
             g_signal_connect(button_show, "clicked", G_CALLBACK(on_show_password), state);
+            g_signal_connect(button_delete, "clicked", G_CALLBACK(on_delete_entry), state);
+
             gtk_box_append(GTK_BOX(box_row), box_text);
             gtk_box_append(GTK_BOX(box_row), button_show);
+            gtk_box_append(GTK_BOX(box_row), button_delete);
 
             gtk_list_box_append(GTK_LIST_BOX(state->list), box_row);
 
