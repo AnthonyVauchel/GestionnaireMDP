@@ -13,6 +13,9 @@ static void on_activate(GtkApplication *app, gpointer user_data){
     state->stack = stack;
 
     //Création des fenêtres
+    GtkWidget *box_create_password = build_create_page(state);
+    gtk_stack_add_named(GTK_STACK(stack), box_create_password, "create");
+
     GtkWidget *box_master_password = build_unlock_page(state);
     gtk_stack_add_named(GTK_STACK(stack), box_master_password, "unlock");
 
@@ -21,6 +24,13 @@ static void on_activate(GtkApplication *app, gpointer user_data){
 
     GtkWidget *box_add = build_add_page(state);
     gtk_stack_add_named(GTK_STACK(stack), box_add, "add");
+
+    //Affichage de la première fenêtre selon si le coffre est déjà créé ou non
+    if (exists_vault()){
+        gtk_stack_set_visible_child_name(GTK_STACK(stack), "unlock");
+    } else {
+        gtk_stack_set_visible_child_name(GTK_STACK(stack), "create");
+    }
 
     gtk_window_present(GTK_WINDOW(window));
 }

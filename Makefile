@@ -7,7 +7,7 @@ NAME = GMDP
 GUI_NAME = GMDP-gui
 CORE_SRC = src/crypto.c src/vault.c src/entry.c src/errors.c
 SRC = src/main.c src/ui.c $(CORE_SRC)
-GUI_SRC = src/gui/gui_app.c src/gui/gui_add.c src/gui/gui_list.c src/gui/gui_unlock.c
+GUI_SRC = src/gui/gui_app.c src/gui/gui_add.c src/gui/gui_list.c src/gui/gui_unlock.c src/gui/gui_create.c
 OBJ = $(SRC:.c=.o)
  
 all: $(NAME) $(GUI_NAME)

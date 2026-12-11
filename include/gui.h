@@ -10,6 +10,9 @@ typedef struct{
     GtkWidget *add_username;
     GtkWidget *add_password;
     GtkWidget *add_error;
+    GtkWidget *create_password;
+    GtkWidget *create_confirm;
+    GtkWidget *create_error;
     Vault vault;
     unsigned char key[crypto_secretbox_KEYBYTES];
     unsigned char salt[crypto_pwhash_SALTBYTES];
@@ -19,3 +22,4 @@ void fill_entries_list(AppState *state);
 GtkWidget *build_unlock_page(AppState *state);
 GtkWidget *build_add_page(AppState *state);
 GtkWidget *build_main_page(AppState *state);
+GtkWidget *build_create_page(AppState *state);
