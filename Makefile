@@ -7,6 +7,7 @@ NAME = GMDP
 GUI_NAME = GMDP-gui
 CORE_SRC = src/crypto.c src/vault.c src/entry.c src/errors.c
 SRC = src/main.c src/ui.c $(CORE_SRC)
+GUI_SRC = src/gui/gui_app.c src/gui/gui_add.c src/gui/gui_list.c src/gui/gui_unlock.c
 OBJ = $(SRC:.c=.o)
  
 all: $(NAME) $(GUI_NAME)
@@ -14,8 +15,8 @@ all: $(NAME) $(GUI_NAME)
 $(NAME): $(OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
 
-$(GUI_NAME): src/gui.c $(CORE_SRC)
-	$(CC) $(CFLAGS) $(GTK_CFLAGS) -o $@ src/gui.c $(CORE_SRC) $(LDLIBS) $(GTK_LIBS)
+$(GUI_NAME): $(GUI_SRC) $(CORE_SRC)
+	$(CC) $(CFLAGS) $(GTK_CFLAGS) -o $@ $(GUI_SRC) $(CORE_SRC) $(LDLIBS) $(GTK_LIBS)
 
 gui: $(GUI_NAME)
  
