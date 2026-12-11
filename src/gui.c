@@ -249,9 +249,19 @@ static void on_cancel_add(GtkWidget *button, gpointer user_data){
     gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "main");
 }
 
+static void on_generate_password(GtkWidget *button, gpointer user_data){
+    (void)button;
+    AppState *state = user_data;
+    char buffer_password[LENGTH_RANDOM_PW + 1];
+    generate_password(buffer_password);
+    gtk_editable_set_text(GTK_EDITABLE(state->add_password), buffer_password);
+    sodium_memzero(buffer_password, sizeof(buffer_password));
+}
+
 static GtkWidget *build_add_page(AppState *state){
     //Création de la box
     GtkWidget *box_add = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+    GtkWidget *box_password = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
 
     //Création des labels
     GtkWidget *label_site = gtk_label_new("Site : ");
@@ -274,10 +284,16 @@ static GtkWidget *build_add_page(AppState *state){
     state->add_error = label_error;
 
     //Création des boutons
+    GtkWidget *button_generate = gtk_button_new_with_label("Générer");
     GtkWidget *button_confirm = gtk_button_new_with_label("Enregistrer");
     GtkWidget *button_cancel = gtk_button_new_with_label("Annuler");
 
-    //Connexion des boutons
+    gtk_box_append(GTK_BOX(box_password), entry_password);
+    gtk_box_append(GTK_BOX(box_password), button_generate);
+    gtk_widget_set_hexpand(entry_password, TRUE);
+
+    //Connexion des boutons*
+    g_signal_connect(button_generate, "clicked", G_CALLBACK(on_generate_password), state);
     g_signal_connect(button_confirm, "clicked", G_CALLBACK(on_save_entry), state);
     g_signal_connect(button_cancel, "clicked", G_CALLBACK(on_cancel_add), state);
 
@@ -287,7 +303,7 @@ static GtkWidget *build_add_page(AppState *state){
     gtk_box_append(GTK_BOX(box_add), label_username);
     gtk_box_append(GTK_BOX(box_add), entry_username);
     gtk_box_append(GTK_BOX(box_add), label_password);
-    gtk_box_append(GTK_BOX(box_add), entry_password);
+    gtk_box_append(GTK_BOX(box_add), box_password);
     gtk_box_append(GTK_BOX(box_add), label_error);
     gtk_box_append(GTK_BOX(box_add), button_confirm);
     gtk_box_append(GTK_BOX(box_add), button_cancel);

@@ -68,7 +68,7 @@ const char *error_message(error_code code);
 error_code derivate_key(const char *password, const unsigned char *salt, unsigned char *key);
 error_code encrypt(const unsigned char *key, const unsigned char *clear, size_t size, unsigned char *cipher_text, unsigned char nonce[crypto_secretbox_NONCEBYTES]);
 error_code decrypt(const unsigned char *key, const unsigned char *cipher, size_t size, unsigned char *clear_text, const unsigned char nonce[crypto_secretbox_NONCEBYTES]);
-void generate_password(char out_PW[MAX_LENGTH_PW]);
+void generate_password(char out_PW[LENGTH_RANDOM_PW]);
 
 //vault.c
 error_code exists_vault();
