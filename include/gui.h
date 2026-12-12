@@ -14,6 +14,7 @@ typedef struct{
     GtkWidget *create_confirm;
     GtkWidget *create_error;
     Vault vault;
+    size_t pending_delete;
     unsigned char key[crypto_secretbox_KEYBYTES];
     unsigned char salt[crypto_pwhash_SALTBYTES];
 } AppState;

@@ -23,29 +23,47 @@ static void on_show_password(GtkWidget *button, gpointer user_data){
     }
 }
 
-static void on_delete_entry(GtkWidget *button, gpointer user_data){
+static void on_delete_confirmation(GObject *source, GAsyncResult *result, gpointer user_data){
+    AppState *state = user_data;
     error_code code;
+    int choice = gtk_alert_dialog_choose_finish(GTK_ALERT_DIALOG(source), result, NULL);
+
+    //Si choix = confirmer
+    if (choice == 0){
+        //Suppression
+        code = remove_entry(&state->vault, state->pending_delete);
+        if (code != OK){
+            g_printerr("%s\n", error_message(code));
+            return;
+        }
+
+        //Sauvegarde
+        code = save_vault(&state->vault, state->key, state->salt);
+        if (code != OK){
+            g_printerr("%s\n", error_message(code));
+            return;
+        }
+
+        //Mise à jour de l'interface graphique
+        fill_entries_list(state);
+    }
+}
+
+static void on_delete_entry(GtkWidget *button, gpointer user_data){
     AppState *state = user_data;
 
     //Récupération de l'indide de l'entrée à supprimer
     size_t ind = GPOINTER_TO_SIZE(g_object_get_data(G_OBJECT(button), "index"));
 
-    //Suppression
-    code = remove_entry(&state->vault, ind);
-    if (code != OK){
-        g_printerr("%s\n", error_message(code));
-        return;
-    }
+    //On sauvegarde l'indice de l'entrée à supprimer
+    state->pending_delete = ind;
 
-    //Sauvegarde
-    code = save_vault(&state->vault, state->key, state->salt);
-    if (code != OK){
-        g_printerr("%s\n", error_message(code));
-        return;
-    }
-
-    //Mise à jour de l'interface graphique
-    fill_entries_list(state);
+    //Création de la boîte de dialogue et des boutons
+    GtkAlertDialog *dialog_confirm = gtk_alert_dialog_new("Supprimer l'entrée %s ?", state->vault.entries[ind].site);
+    const char *buttons_dialog_confirm[] = {"Confirmer", "Annuler", NULL};
+    gtk_alert_dialog_set_buttons(dialog_confirm, buttons_dialog_confirm);
+    gtk_alert_dialog_choose(dialog_confirm, GTK_WINDOW(gtk_widget_get_root(button)), NULL, on_delete_confirmation, state);
+    g_object_unref(dialog_confirm);
 }
 
 void fill_entries_list(AppState *state){
