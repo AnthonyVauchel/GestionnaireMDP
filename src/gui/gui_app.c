@@ -42,6 +42,7 @@ int main(int argc, char *argv[]){
     }
 
     AppState state = {0};
+    state.edit_index = -1;
 
     //Initialisation de l'app
     GtkApplication *app = gtk_application_new("atx.application", G_APPLICATION_DEFAULT_FLAGS);

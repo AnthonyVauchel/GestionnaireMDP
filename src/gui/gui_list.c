@@ -77,6 +77,22 @@ static void on_copy_password(GtkWidget *button, gpointer user_data){
     gdk_clipboard_set_text(clipboard, state->vault.entries[ind].password);
 }
 
+static void on_go_edit(GtkWidget *button, gpointer user_data){
+    AppState *state = user_data;
+    
+    //Récupération de l'indice
+    size_t ind = GPOINTER_TO_SIZE(g_object_get_data(G_OBJECT(button), "index"));
+    state->edit_index = ind;
+
+    //Remplissage des entrées déjà connues
+    gtk_editable_set_text(GTK_EDITABLE(state->add_site), state->vault.entries[ind].site);
+    gtk_editable_set_text(GTK_EDITABLE(state->add_username), state->vault.entries[ind].username);
+    gtk_editable_set_text(GTK_EDITABLE(state->add_password), state->vault.entries[ind].password);
+
+    //Aller sur la fenêtre d'ajout
+    gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "add");
+}
+
 void fill_entries_list(AppState *state){
     //Nettoyage de la liste
     gtk_list_box_remove_all(GTK_LIST_BOX(state->list));
@@ -107,25 +123,30 @@ void fill_entries_list(AppState *state){
             //Création des boutons
             GtkWidget *button_copy = gtk_button_new_with_label("Copier");
             GtkWidget *button_show = gtk_button_new_with_label("Afficher");
+            GtkWidget *button_edit = gtk_button_new_with_label("Modifier");
             GtkWidget *button_delete = gtk_button_new_with_label("Supprimer");
             gtk_widget_set_valign(button_copy, GTK_ALIGN_CENTER);
             gtk_widget_set_valign(button_show, GTK_ALIGN_CENTER);
+            gtk_widget_set_valign(button_edit, GTK_ALIGN_CENTER);
             gtk_widget_set_valign(button_delete, GTK_ALIGN_CENTER);
 
             //Connexion des données aux boutons
             g_object_set_data(G_OBJECT(button_copy), "index", GSIZE_TO_POINTER(i));
             g_object_set_data(G_OBJECT(button_show), "index", GSIZE_TO_POINTER(i));
             g_object_set_data(G_OBJECT(button_show), "label_password", label_password);
+            g_object_set_data(G_OBJECT(button_edit), "index", GSIZE_TO_POINTER(i));
             g_object_set_data(G_OBJECT(button_delete), "index", GSIZE_TO_POINTER(i));
 
             //Connexion des actions aux boutons
             g_signal_connect(button_copy, "clicked", G_CALLBACK(on_copy_password), state);
             g_signal_connect(button_show, "clicked", G_CALLBACK(on_show_password), state);
+            g_signal_connect(button_edit, "clicked", G_CALLBACK(on_go_edit), state);
             g_signal_connect(button_delete, "clicked", G_CALLBACK(on_delete_entry), state);
 
             gtk_box_append(GTK_BOX(box_row), box_text);
             gtk_box_append(GTK_BOX(box_row), button_copy);
             gtk_box_append(GTK_BOX(box_row), button_show);
+            gtk_box_append(GTK_BOX(box_row), button_edit);
             gtk_box_append(GTK_BOX(box_row), button_delete);
 
             gtk_list_box_append(GTK_LIST_BOX(state->list), box_row);
@@ -152,6 +173,10 @@ static void on_lock(GtkWidget *button, gpointer user_data){
     sodium_memzero(state->key, sizeof(state->key));
     free_vault(&state->vault);
     gtk_list_box_remove_all(GTK_LIST_BOX(state->list));
+    gtk_editable_set_text(GTK_EDITABLE(state->add_site), "");
+    gtk_editable_set_text(GTK_EDITABLE(state->add_username), "");
+    gtk_editable_set_text(GTK_EDITABLE(state->add_password), "");
+    state->edit_index = -1;
     gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "unlock");
 }
 
