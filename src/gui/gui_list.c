@@ -110,13 +110,29 @@ static void on_go_add(GtkWidget *button, gpointer user_data){
     gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "add");
 }
 
+static void on_lock(GtkWidget *button, gpointer user_data){
+    (void)button;
+    AppState *state = user_data;
+
+    //Nettoyage et remise à l'écran unlock
+    sodium_memzero(state->key, sizeof(state->key));
+    free_vault(&state->vault);
+    gtk_list_box_remove_all(GTK_LIST_BOX(state->list));
+    gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "unlock");
+}
+
 GtkWidget *build_main_page(AppState *state){
     //Création de la box
     GtkWidget *box_main = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+    GtkWidget *box_buttons = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
 
-    //Création du bouton d'ajout d'entrée
+    //Création des boutons + connexion action
     GtkWidget *button_add = gtk_button_new_with_label("Ajouter");
     g_signal_connect(button_add, "clicked", G_CALLBACK(on_go_add), state);
+    gtk_widget_set_hexpand(button_add, TRUE);
+    GtkWidget *button_lock = gtk_button_new_with_label("Déconnexion");
+    g_signal_connect(button_lock, "clicked", G_CALLBACK(on_lock), state);
+    gtk_widget_set_hexpand(button_lock, TRUE);
     
     //Création du conteneur des entrées
     GtkWidget *defilable_entries = gtk_scrolled_window_new();
@@ -129,8 +145,10 @@ GtkWidget *build_main_page(AppState *state){
     //Rangement des widgets dans state
     state->list = list_entries;
    
-    //Ajout du bouton et de la zone défilable dans la box
-    gtk_box_append(GTK_BOX(box_main), button_add);
+    //Ajout des boutons et de la zone défilable dans la box
+    gtk_box_append(GTK_BOX(box_buttons), button_add);
+    gtk_box_append(GTK_BOX(box_buttons), button_lock);
+    gtk_box_append(GTK_BOX(box_main), box_buttons);
     gtk_box_append(GTK_BOX(box_main), defilable_entries);
 
     //Marges
