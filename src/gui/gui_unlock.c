@@ -2,40 +2,40 @@
 
 static void on_unlock(GtkWidget *button, gpointer user_data){
     (void)button;
-    AppState *data = user_data;
+    AppState *state = user_data;
 
     error_code code;
     unsigned char *buffer_clear = NULL;
     size_t size_clear;
     
     //Récupération de la saisie du mdp
-    const char *password = gtk_editable_get_text(GTK_EDITABLE(data->password));
+    const char *password = gtk_editable_get_text(GTK_EDITABLE(state->password));
 
     if (password[0] == '\0'){
-        gtk_label_set_text(GTK_LABEL(data->error), "Veuillez saisir un mot de passe\n");
+        gtk_label_set_text(GTK_LABEL(state->error), "Veuillez saisir un mot de passe\n");
         return;
     }
 
     //Ouverture et déserialisation du coffre
-    code = open_vault(password, data->key, &buffer_clear, &size_clear, data->salt);
-    gtk_editable_set_text(GTK_EDITABLE(data->password), "");
+    code = open_vault(password, state->key, &buffer_clear, &size_clear, state->salt);
+    gtk_editable_set_text(GTK_EDITABLE(state->password), "");
     if (code != OK){
-        gtk_label_set_text(GTK_LABEL(data->error), error_message(code));
+        gtk_label_set_text(GTK_LABEL(state->error), error_message(code));
         return;
     }
-    code = deserialize_vault(&data->vault, buffer_clear, size_clear);
+    code = deserialize_vault(&state->vault, buffer_clear, size_clear);
     sodium_memzero(buffer_clear, size_clear);
     free(buffer_clear);
     if (code != OK){
-        gtk_label_set_text(GTK_LABEL(data->error), error_message(code));
-        sodium_memzero(data->key, crypto_secretbox_KEYBYTES);
+        gtk_label_set_text(GTK_LABEL(state->error), error_message(code));
+        sodium_memzero(state->key, crypto_secretbox_KEYBYTES);
         return;
     }
 
     //Affichage des entrées
-    fill_entries_list(data);
+    fill_entries_list(state);
     
-    gtk_stack_set_visible_child_name(GTK_STACK(data->stack), "main");
+    gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "main");
 }
 
 GtkWidget *build_unlock_page(AppState *state){

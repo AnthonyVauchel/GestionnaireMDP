@@ -5,7 +5,7 @@ static void on_activate(GtkApplication *app, gpointer user_data){
     AppState *state = user_data;
     GtkWidget *window = gtk_application_window_new(app);
     gtk_window_set_title(GTK_WINDOW(window), "GMDP");
-    gtk_window_set_default_size(GTK_WINDOW(window), 400, 300);
+    gtk_window_set_default_size(GTK_WINDOW(window), 600, 500);
 
     //Initialisation et sauvegarde du stack
     GtkWidget *stack = gtk_stack_new();
@@ -25,6 +25,9 @@ static void on_activate(GtkApplication *app, gpointer user_data){
     GtkWidget *box_add = build_add_page(state);
     gtk_stack_add_named(GTK_STACK(stack), box_add, "add");
 
+    GtkWidget *box_passwd = build_passwd_page(state);
+    gtk_stack_add_named(GTK_STACK(stack), box_passwd, "passwd");
+
     //Affichage de la première fenêtre selon si le coffre est déjà créé ou non
     if (exists_vault()){
         gtk_stack_set_visible_child_name(GTK_STACK(stack), "unlock");
@@ -42,6 +45,7 @@ int main(int argc, char *argv[]){
     }
 
     AppState state = {0};
+    state.edit_index = -1;
 
     //Initialisation de l'app
     GtkApplication *app = gtk_application_new("atx.application", G_APPLICATION_DEFAULT_FLAGS);

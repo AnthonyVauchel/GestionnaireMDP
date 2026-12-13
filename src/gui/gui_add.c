@@ -28,13 +28,20 @@ static void on_save_entry(GtkWidget *button, gpointer user_data){
     snprintf(to_add.username, sizeof(to_add.username), "%s", username);
     snprintf(to_add.password, sizeof(to_add.password), "%s", password);
 
-    //Ajout de la nouvelle entrée
-    code = add_entry_vault(&state->vault, &to_add);
-    sodium_memzero(&to_add, sizeof(to_add));
-    if (code != OK){
-        gtk_label_set_text(GTK_LABEL(state->add_error), error_message(code));
-        return;
+    //Si il y a un indice d'edit alors on est en mode edit, sinon on add
+    if(state->edit_index == -1){
+        //Ajout de la nouvelle entrée
+        code = add_entry_vault(&state->vault, &to_add);
+        if (code != OK){
+            sodium_memzero(&to_add, sizeof(to_add));
+            gtk_label_set_text(GTK_LABEL(state->add_error), error_message(code));
+            return;
+        }
+    } else {
+        state->vault.entries[state->edit_index] = to_add;
     }
+    sodium_memzero(&to_add, sizeof(to_add));
+    
 
     //Sauvegarde du coffre
     code = save_vault(&state->vault, state->key, state->salt);
@@ -50,6 +57,9 @@ static void on_save_entry(GtkWidget *button, gpointer user_data){
 
     //Nettoyage du label d'erreur
     gtk_label_set_text(GTK_LABEL(state->add_error), "");
+
+    //Reset de l'indice de l'edit
+    state->edit_index = -1;
 
     //Remplissage avec la nouvelle entrée
     fill_entries_list(state);
@@ -69,6 +79,9 @@ static void on_cancel_add(GtkWidget *button, gpointer user_data){
 
     //Nettoyage du label d'erreur
     gtk_label_set_text(GTK_LABEL(state->add_error), "");
+
+    //Reset de l'indice de l'edit
+    state->edit_index = -1;
 
     //Retour à l'écran principal
     gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "main");
