@@ -130,7 +130,8 @@ void fill_entries_list(AppState *state){
             gtk_widget_set_valign(button_edit, GTK_ALIGN_CENTER);
             gtk_widget_set_valign(button_delete, GTK_ALIGN_CENTER);
 
-            //Connexion des données aux boutons
+            //Connexion des données aux boutons et lignes
+            g_object_set_data(G_OBJECT(box_row), "index", GSIZE_TO_POINTER(i));
             g_object_set_data(G_OBJECT(button_copy), "index", GSIZE_TO_POINTER(i));
             g_object_set_data(G_OBJECT(button_show), "index", GSIZE_TO_POINTER(i));
             g_object_set_data(G_OBJECT(button_show), "label_password", label_password);
@@ -176,14 +177,42 @@ static void on_lock(GtkWidget *button, gpointer user_data){
     gtk_editable_set_text(GTK_EDITABLE(state->add_site), "");
     gtk_editable_set_text(GTK_EDITABLE(state->add_username), "");
     gtk_editable_set_text(GTK_EDITABLE(state->add_password), "");
+    gtk_editable_set_text(GTK_EDITABLE(state->searchbar), "");
     state->edit_index = -1;
     gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "unlock");
 }
+
+static void on_searchbar_change(GtkWidget *button, gpointer user_data){
+    (void)button;
+    AppState *state = user_data;
+    gtk_list_box_invalidate_filter(GTK_LIST_BOX(state->list));
+}
+
+static gboolean filter_entries(GtkListBoxRow *row, gpointer user_data){
+    AppState *state = user_data;
+    size_t ind = GPOINTER_TO_SIZE(g_object_get_data(G_OBJECT(gtk_list_box_row_get_child(row)), "index"));
+
+    const char *searched = gtk_editable_get_text(GTK_EDITABLE(state->searchbar));
+
+    if (searched[0] == '\0'){
+        return TRUE;
+    }
+    if (state->vault.entry_count == 0){
+        return TRUE;
+    }
+
+    //On retourne vrai si le site ou l'identifiant de la ligne contient l'élément recherché
+    return strstr(state->vault.entries[ind].site, searched) || strstr(state->vault.entries[ind].username, searched);
+} 
 
 GtkWidget *build_main_page(AppState *state){
     //Création de la box
     GtkWidget *box_main = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     GtkWidget *box_buttons = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+
+    //Création de la searchbar
+    GtkWidget *searchbar = gtk_search_entry_new();
+    g_signal_connect(searchbar, "search-changed", G_CALLBACK(on_searchbar_change), state);
 
     //Création des boutons + connexion action
     GtkWidget *button_add = gtk_button_new_with_label("Ajouter");
@@ -197,17 +226,22 @@ GtkWidget *build_main_page(AppState *state){
     GtkWidget *defilable_entries = gtk_scrolled_window_new();
     gtk_widget_set_vexpand(defilable_entries, TRUE);
 
-    //Création de la list
+    //Création de la liste
     GtkWidget *list_entries = gtk_list_box_new();
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(defilable_entries), list_entries);
 
+    //Filtrage de la liste
+    gtk_list_box_set_filter_func(GTK_LIST_BOX(list_entries), filter_entries, state, NULL);
+
     //Rangement des widgets dans state
     state->list = list_entries;
+    state->searchbar = searchbar;
    
     //Ajout des boutons et de la zone défilable dans la box
     gtk_box_append(GTK_BOX(box_buttons), button_add);
     gtk_box_append(GTK_BOX(box_buttons), button_lock);
     gtk_box_append(GTK_BOX(box_main), box_buttons);
+    gtk_box_append(GTK_BOX(box_main), searchbar);
     gtk_box_append(GTK_BOX(box_main), defilable_entries);
 
     //Marges

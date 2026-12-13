@@ -13,6 +13,7 @@ typedef struct{
     GtkWidget *create_password;
     GtkWidget *create_confirm;
     GtkWidget *create_error;
+    GtkWidget *searchbar;
     Vault vault;
     size_t pending_delete;
     int edit_index;
