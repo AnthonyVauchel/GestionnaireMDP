@@ -5,7 +5,7 @@ static void on_change_passwd(GtkWidget *button, gpointer user_data){
     AppState *state = user_data;
     error_code code;
     unsigned char *buffer_clear = NULL;
-    size_t size_clear;
+    size_t size_clear = 0;
     
     //Lecture des entrées
     const char* current_pw = gtk_editable_get_text(GTK_EDITABLE(state->current_master_pw));
@@ -41,7 +41,7 @@ static void on_change_passwd(GtkWidget *button, gpointer user_data){
     sodium_memzero(buffer_clear, size_clear);
     free(buffer_clear);
     if (code != OK){
-        sodium_memzero(buffer_key, size_clear);
+        sodium_memzero(buffer_key, sizeof(buffer_clear));
         gtk_label_set_text(GTK_LABEL(state->new_errors), "Erreur : mot de passe incorrect");
         return;
     }
@@ -82,6 +82,8 @@ static void on_change_passwd(GtkWidget *button, gpointer user_data){
 static void on_cancel_passwd(GtkWidget *button, gpointer user_data){
     (void)button;
     AppState *state = user_data;
+
+    //Nettoyage
     gtk_editable_set_text(GTK_EDITABLE(state->current_master_pw), "");
     gtk_editable_set_text(GTK_EDITABLE(state->new_master_pw), "");
     gtk_editable_set_text(GTK_EDITABLE(state->new_confirm), "");

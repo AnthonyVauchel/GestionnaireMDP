@@ -23,6 +23,7 @@ static void on_show_password(GtkWidget *button, gpointer user_data){
     }
 }
 
+//-----SUPPRESSION-----
 static void on_delete_confirmation(GObject *source, GAsyncResult *result, gpointer user_data){
     AppState *state = user_data;
     error_code code;
@@ -66,6 +67,7 @@ static void on_delete_entry(GtkWidget *button, gpointer user_data){
     g_object_unref(dialog_confirm);
 }
 
+//-----COPIE-----
 static void on_copy_password(GtkWidget *button, gpointer user_data){
     AppState *state = user_data;
 
@@ -77,6 +79,7 @@ static void on_copy_password(GtkWidget *button, gpointer user_data){
     gdk_clipboard_set_text(clipboard, state->vault.entries[ind].password);
 }
 
+//-----MODIFICATION-----
 static void on_go_edit(GtkWidget *button, gpointer user_data){
     AppState *state = user_data;
     
@@ -93,6 +96,62 @@ static void on_go_edit(GtkWidget *button, gpointer user_data){
     gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "add");
 }
 
+//-----AJOUT-----
+static void on_go_add(GtkWidget *button, gpointer user_data){
+    (void)button;
+    AppState *state = user_data;
+    gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "add");
+}
+
+//-----DECONNEXION-----
+static void on_lock(GtkWidget *button, gpointer user_data){
+    (void)button;
+    AppState *state = user_data;
+
+    //Nettoyage et remise à l'écran unlock
+    sodium_memzero(state->key, sizeof(state->key));
+    free_vault(&state->vault);
+    gtk_list_box_remove_all(GTK_LIST_BOX(state->list));
+    gtk_editable_set_text(GTK_EDITABLE(state->add_site), "");
+    gtk_editable_set_text(GTK_EDITABLE(state->add_username), "");
+    gtk_editable_set_text(GTK_EDITABLE(state->add_password), "");
+    gtk_editable_set_text(GTK_EDITABLE(state->searchbar), "");
+    state->edit_index = -1;
+    gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "unlock");
+}
+
+//-----FILTRAGE-----
+static void on_searchbar_change(GtkWidget *button, gpointer user_data){
+    (void)button;
+    AppState *state = user_data;
+    gtk_list_box_invalidate_filter(GTK_LIST_BOX(state->list));
+}
+
+static gboolean filter_entries(GtkListBoxRow *row, gpointer user_data){
+    AppState *state = user_data;
+    size_t ind = GPOINTER_TO_SIZE(g_object_get_data(G_OBJECT(gtk_list_box_row_get_child(row)), "index"));
+
+    const char *searched = gtk_editable_get_text(GTK_EDITABLE(state->searchbar));
+
+    if (searched[0] == '\0'){
+        return TRUE;
+    }
+    if (state->vault.entry_count == 0){
+        return TRUE;
+    }
+
+    //On retourne vrai si le site ou l'identifiant de la ligne contient l'élément recherché
+    return strstr(state->vault.entries[ind].site, searched) || strstr(state->vault.entries[ind].username, searched);
+}
+
+//-----MODIF MPW-----
+static void on_click_passwd(GtkWidget *button, gpointer user_data){
+    (void)button;
+    AppState *state = user_data;
+    gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "passwd");
+}
+
+//-----REMPLISSAGE-----
 void fill_entries_list(AppState *state){
     //Nettoyage de la liste
     gtk_list_box_remove_all(GTK_LIST_BOX(state->list));
@@ -158,57 +217,6 @@ void fill_entries_list(AppState *state){
             gtk_label_set_xalign(GTK_LABEL(label_password), 0);
         }
     }
-}
-
-static void on_go_add(GtkWidget *button, gpointer user_data){
-    (void)button;
-    AppState *state = user_data;
-    gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "add");
-}
-
-static void on_lock(GtkWidget *button, gpointer user_data){
-    (void)button;
-    AppState *state = user_data;
-
-    //Nettoyage et remise à l'écran unlock
-    sodium_memzero(state->key, sizeof(state->key));
-    free_vault(&state->vault);
-    gtk_list_box_remove_all(GTK_LIST_BOX(state->list));
-    gtk_editable_set_text(GTK_EDITABLE(state->add_site), "");
-    gtk_editable_set_text(GTK_EDITABLE(state->add_username), "");
-    gtk_editable_set_text(GTK_EDITABLE(state->add_password), "");
-    gtk_editable_set_text(GTK_EDITABLE(state->searchbar), "");
-    state->edit_index = -1;
-    gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "unlock");
-}
-
-static void on_searchbar_change(GtkWidget *button, gpointer user_data){
-    (void)button;
-    AppState *state = user_data;
-    gtk_list_box_invalidate_filter(GTK_LIST_BOX(state->list));
-}
-
-static gboolean filter_entries(GtkListBoxRow *row, gpointer user_data){
-    AppState *state = user_data;
-    size_t ind = GPOINTER_TO_SIZE(g_object_get_data(G_OBJECT(gtk_list_box_row_get_child(row)), "index"));
-
-    const char *searched = gtk_editable_get_text(GTK_EDITABLE(state->searchbar));
-
-    if (searched[0] == '\0'){
-        return TRUE;
-    }
-    if (state->vault.entry_count == 0){
-        return TRUE;
-    }
-
-    //On retourne vrai si le site ou l'identifiant de la ligne contient l'élément recherché
-    return strstr(state->vault.entries[ind].site, searched) || strstr(state->vault.entries[ind].username, searched);
-}
-
-static void on_click_passwd(GtkWidget *button, gpointer user_data){
-    (void)button;
-    AppState *state = user_data;
-    gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "passwd");
 }
 
 GtkWidget *build_main_page(AppState *state){
