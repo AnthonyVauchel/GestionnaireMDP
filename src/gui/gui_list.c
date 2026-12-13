@@ -203,7 +203,13 @@ static gboolean filter_entries(GtkListBoxRow *row, gpointer user_data){
 
     //On retourne vrai si le site ou l'identifiant de la ligne contient l'élément recherché
     return strstr(state->vault.entries[ind].site, searched) || strstr(state->vault.entries[ind].username, searched);
-} 
+}
+
+static void on_click_passwd(GtkWidget *button, gpointer user_data){
+    (void)button;
+    AppState *state = user_data;
+    gtk_stack_set_visible_child_name(GTK_STACK(state->stack), "passwd");
+}
 
 GtkWidget *build_main_page(AppState *state){
     //Création de la box
@@ -221,6 +227,9 @@ GtkWidget *build_main_page(AppState *state){
     GtkWidget *button_lock = gtk_button_new_with_label("Déconnexion");
     g_signal_connect(button_lock, "clicked", G_CALLBACK(on_lock), state);
     gtk_widget_set_hexpand(button_lock, TRUE);
+    GtkWidget *button_new_MPW = gtk_button_new_with_label("Changer MDP");
+    g_signal_connect(button_new_MPW, "clicked", G_CALLBACK(on_click_passwd), state);
+    gtk_widget_set_hexpand(button_new_MPW, TRUE);
     
     //Création du conteneur des entrées
     GtkWidget *defilable_entries = gtk_scrolled_window_new();
@@ -240,6 +249,7 @@ GtkWidget *build_main_page(AppState *state){
     //Ajout des boutons et de la zone défilable dans la box
     gtk_box_append(GTK_BOX(box_buttons), button_add);
     gtk_box_append(GTK_BOX(box_buttons), button_lock);
+    gtk_box_append(GTK_BOX(box_buttons), button_new_MPW);
     gtk_box_append(GTK_BOX(box_main), box_buttons);
     gtk_box_append(GTK_BOX(box_main), searchbar);
     gtk_box_append(GTK_BOX(box_main), defilable_entries);
