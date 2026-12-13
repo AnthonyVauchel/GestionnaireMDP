@@ -34,6 +34,8 @@ const char *error_message(error_code code){
             return "Erreur : contenu corrompu\n";
         case ERR_INVALID_CHOICE:
             return "Erreur : choix invalide";
+        case ERR_PATH:
+            return "Erreur : impossible de créer le dossier du coffre";
     }
     return "Erreur inconnue\n";
 }

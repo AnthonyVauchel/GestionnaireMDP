@@ -44,6 +44,12 @@ int main(int argc, char *argv[]){
         return 1;
     }
 
+    error_code code = init_vault_paths();
+    if (code != OK){
+        fprintf(stderr, "%s\n", error_message(code));
+        return 1;
+    }
+
     AppState state = {0};
     state.edit_index = -1;
 

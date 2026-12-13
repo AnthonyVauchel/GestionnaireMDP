@@ -10,7 +10,7 @@
 #define LENGTH_RANDOM_PW 10
 #define MIN_LENGTH_PW 3
 #define VAULT_FILE "coffre.gmdp"
-#define VAULT_TMP_FILE VAULT_FILE ".tmp"
+#define VAULT_DIR ".gmpd"
 #define VAULT_MAGIC "GMDP"
 #define VAULT_MAGIC_LEN 4
 #define MIN_LENGTH_VAULT 60 //4 + 16 + 24 + 16 = magic + sel + nonce + tag
@@ -49,7 +49,8 @@ typedef enum{
     ERR_NOT_VAULT, //le fichier n'est pas un coffre
     ERR_READ_FILE, //impossible de lire dans le fichier
     ERR_CORR, //contenu corrompu
-    ERR_INVALID_CHOICE //choix invalide
+    ERR_INVALID_CHOICE, //choix invalide
+    ERR_PATH //impossible de créer un dossier
 } error_code;
 
 
@@ -75,6 +76,7 @@ error_code exists_vault();
 error_code init_vault(char buffer_MPW[MAX_LENGTH_PW]);
 error_code open_vault(const char *password, unsigned char* key, unsigned char **clear_buffer, size_t *clear_buffer_len, unsigned char *salt_out);
 error_code save_vault(const Vault *vault, const unsigned char *key, const unsigned char *salt);
+error_code init_vault_paths();
 
 //entry.c
 error_code create_vault(Vault *vault);

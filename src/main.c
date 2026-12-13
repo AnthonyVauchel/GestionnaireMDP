@@ -1,8 +1,16 @@
 #include "GestionnaireMDP.h"
 
 int main(int argc, char *argv[]){
+    error_code code;
+
     if (sodium_init() < 0) {
         fprintf(stderr, "Erreur : impossible d'initialiser sodium\n");
+        return 1;
+    }
+
+    code = init_vault_paths();
+    if (code != OK){
+        fprintf(stderr, "%s\n", error_message(code));
         return 1;
     }
 
@@ -12,7 +20,6 @@ int main(int argc, char *argv[]){
     }
 
     int returnValue = 0;
-    error_code code;
     Vault vault = {0};
     Entry toAdd;
     size_t index;
