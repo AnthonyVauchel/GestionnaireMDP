@@ -217,8 +217,8 @@ void print_entry_password(Vault *vault, size_t index){
 
 error_code edit_entry(Vault *vault, size_t index){
     error_code code;
-    char buffer[MAX_LENGTH_ENTRY];
-    char buffer_PW[MAX_LENGTH_PW];
+    char buffer[MAX_LENGTH_ENTRY] = {0};
+    char buffer_PW[MAX_LENGTH_PW] = {0};
     char choice = '\0';
 
     printf("Pour ne pas modifier, n'entrez rien\n");
